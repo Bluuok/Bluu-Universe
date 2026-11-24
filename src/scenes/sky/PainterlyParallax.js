@@ -16,7 +16,6 @@ varying vec2 vBrush;
 varying vec2 vSeed;
 varying vec3 vColor;
 varying float vOpacity;
-varying float vFlow;
 void main() {
   vec3 n = normalize(strokeDirection);
   vec3 reference = abs(n.y) > .88 ? vec3(0., 0., 1.) : vec3(0., 1., 0.);
@@ -46,9 +45,12 @@ void main() {
   gl_Position = projectionMatrix * modelViewMatrix * vec4(paintedPoint, 1.);
   vBrush = p;
   vSeed = strokeSeed;
-  vColor = sampleEnvironment(n) * intensity;
-  vOpacity = strokeOpacity;
-  vFlow = smoothstep(.001, .018, gradient);
+  vec3 pigment = sampleEnvironment(n);
+  vColor = pigment * intensity;
+  // Let flat shadows recede while keeping full weight on defined contours.
+  float flatWeight = mix(.38, .65, smoothstep(.02, .12, dot(pigment, luma)));
+  float contour = smoothstep(.001, .018, gradient);
+  vOpacity = strokeOpacity * mix(flatWeight, 1., contour);
 }`;
 
 const fragmentShader = /* glsl */`
@@ -57,7 +59,6 @@ varying vec2 vBrush;
 varying vec2 vSeed;
 varying vec3 vColor;
 varying float vOpacity;
-varying float vFlow;
 void main() {
   vec2 p = vBrush;
   // Tapered dry ends and a broken lateral edge read as strokes rather than
@@ -73,8 +74,7 @@ void main() {
   float resolved = 1. - smoothstep(1.1, 3., fwidth(bristlePhase));
   float grain = sin(bristlePhase) * .072 * resolved;
   float dryEnd = 1. - smoothstep(.60, 1., p.x) * (.28 + vSeed.y * .18);
-  float alpha = coverage * dryEnd * layerStrength * vOpacity
-    * mix(.65, 1., vFlow);
+  float alpha = coverage * dryEnd * layerStrength * vOpacity;
   if (alpha < .008) discard;
   vec3 pigment = vColor * (1.16 + .08 * vSeed.x + grain);
   gl_FragColor = vec4(pigment, alpha);
