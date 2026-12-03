@@ -67,6 +67,10 @@ try {
   }
   parent.rotation.y+=.3;parent.scale.set(1.2,.8,1);parent.updateMatrixWorld(true);
   assert.equal(one.sortForCamera(camera),true,'A changed model-space depth axis invalidates the sort');
+  const versions=names.map(name=>one.geometry.getAttribute(name).version);
+  camera.rotateY(1e-10);camera.updateWorldMatrix(true,false);
+  assert.equal(one.sortForCamera(camera),false,'A small turn that crosses no stroke depths needs no upload');
+  assert.deepEqual(names.map(name=>one.geometry.getAttribute(name).version),versions);
   console.log('Painterly parallax: three shells, deterministic GPU instances, bounded non-colliding geometry OK');
 } finally {
   for (const mesh of [one,two]) {mesh.geometry.dispose();mesh.material.dispose();}

@@ -172,6 +172,7 @@ export function createPainterlyParallax(config = {}, panorama = {}, centre) {
     .map(name => geometry.getAttribute(name));
   const order = Array.from({length: settings.count}, (_, i) => i);
   const viewDepth = new Float64Array(settings.count);
+  const compareDepth = (a, b) => viewDepth[a] - viewDepth[b] || a - b;
   const modelView = new THREE.Matrix4(), lastDepthAxis = new THREE.Vector3();
   let sorted = false;
   object.sortForCamera = camera => {
@@ -184,7 +185,15 @@ export function createPainterlyParallax(config = {}, panorama = {}, centre) {
       viewDepth[i] = (e[2] * directions[i * 3] + e[6] * directions[i * 3 + 1]
         + e[10] * directions[i * 3 + 2]) * depths[i];
     }
-    order.sort((a, b) => viewDepth[a] - viewDepth[b] || a - b);
+    lastDepthAxis.set(e[2], e[6], e[10]);
+    // A changed view axis can leave every pair in the same order. Use the
+    // sort's exact tie-break so even nearly coincident strokes stay stable.
+    if (sorted) {
+      let i = 1;
+      while (i < order.length && compareDepth(order[i - 1], order[i]) <= 0) i++;
+      if (i === order.length) return false;
+    }
+    order.sort(compareDepth);
     attributes.forEach((attribute, a) => {
       const width = attribute.itemSize, source = sources[a], destination = attribute.array;
       for (let i = 0; i < settings.count; i++) {
@@ -192,7 +201,6 @@ export function createPainterlyParallax(config = {}, panorama = {}, centre) {
       }
       attribute.needsUpdate = true;
     });
-    lastDepthAxis.set(e[2], e[6], e[10]);
     sorted = true;
     return true;
   };
