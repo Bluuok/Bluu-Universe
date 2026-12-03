@@ -36,7 +36,27 @@ export function createStarTide({far, radius, centre, seed, skyUniforms}) {
     lengths.push(...along.multiplyScalar(length*scale*.5).toArray());
     widths.push(...across.multiplyScalar(width*scale*.5).toArray());
     colours.push(...colour.toArray());
-    styles.push(bend,dry,loose ? -1 : t,random());
+    const phase=random();
+    styles.push(bend,dry,loose ? -1 : t,phase);
+    // Split loaded leaders at the outer lip. Their dry tine and two lifted
+    // tips follow the outgoing tangent, with actual sky between the tips.
+    if (!far && !loose && dry===.15 && t>.62 && t<.78) {
+      const outgoing=along.clone().addScaledVector(across,-2*bend);
+      const face=new THREE.Vector3().crossVectors(along,across).normalize();
+      const heel=point.clone().addScaledVector(along,.43)
+        .addScaledVector(across,.815*bend+.65).addScaledVector(face,width*scale*.14);
+      for (const [centre,axis,halfWidth] of [
+        [heel,along.clone().multiplyScalar(.32).addScaledVector(across,1.15),.23],
+        [point.clone().add(along).addScaledVector(outgoing,.18),outgoing.clone().multiplyScalar(.13),.17],
+        [point.clone().add(along).addScaledVector(outgoing,.44),outgoing.clone().multiplyScalar(.074),.085],
+      ]) {
+        centres.push(...centre.toArray());
+        lengths.push(...axis.toArray());
+        widths.push(...across.clone().multiplyScalar(halfWidth).toArray());
+        colours.push(...colour.toArray());
+        styles.push(.32,.82,t,phase);
+      }
+    }
   }
   const clusters = far ? 24 : 34;
   for (let i=0;i<clusters;i++) {
@@ -111,6 +131,7 @@ export function createStarTide({far, radius, centre, seed, skyUniforms}) {
   geometry.instanceCount=styles.length/4;
   const material=new THREE.ShaderMaterial({
     side:THREE.DoubleSide,toneMapped:false,fog:false,
+    defines:far?{}:{LOADED_CREST:1},
     uniforms:{panorama:skyUniforms.panorama,intensity:skyUniforms.intensity,
       longitude:skyUniforms.longitude,tideTime:{value:0}},
     vertexShader:`
@@ -127,9 +148,14 @@ export function createStarTide({far, radius, centre, seed, skyUniforms}) {
         float belly=1.-p.x*p.x;
         vec3 face=normalize(cross(tideAlong,tideAcross));
         float ridge=(1.-abs(p.y))*belly;
+        float load=0.;
+        #ifdef LOADED_CREST
+          load=smoothstep(.62,.66,tideStyle.z)*(1.-smoothstep(.74,.78,tideStyle.z))
+            *(1.-smoothstep(.15,.45,tideStyle.y));
+        #endif
         vec3 at=tideCentre+p.x*tideAlong+
-          tideAcross*(p.y*(.035+.965*belly)+belly*tideStyle.x)+
-          face*length(tideAcross)*ridge*.48;
+          tideAcross*(p.y*(.035+.965*belly)+belly*tideStyle.x+.52*load*ridge)+
+          face*length(tideAcross)*ridge*(.48+.80*load);
         float pulse=0.;
         ${far?'':`if(tideStyle.z<0.){
           at+=normalize(tideAlong)*sin(tideTime*.32+tideStyle.w*6.28)*.55;
@@ -141,6 +167,7 @@ export function createStarTide({far, radius, centre, seed, skyUniforms}) {
         vUnderpaint=sky*intensity;
         vPigment=(mix(sky,tideColour,${far?'.54':'.79'})*(.81+.32*ridge)
           +vec3(.22,.27,.25)*pulse*ridge)*intensity;
+        vPigment*=1.+load*(.48*ridge-.24*max(0.,-p.y));
         vBrush=p;vDry=tideStyle.y;
         gl_Position=projectionMatrix*modelViewMatrix*vec4(at,1.);
       }`,

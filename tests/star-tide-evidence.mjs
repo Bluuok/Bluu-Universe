@@ -114,11 +114,16 @@ function projectedTide() {
       if (a.tideStyle.getZ(i)<0) centre.addScaledVector(along.clone().normalize(),
         Math.sin(a.tideStyle.getW(i)*6.28)*.55);
       const face = new THREE.Vector3().crossVectors(along,across).normalize();
+      const t=a.tideStyle.getZ(i), dry=a.tideStyle.getY(i);
+      const smooth=THREE.MathUtils.smoothstep;
+      const load=m.material.defines.LOADED_CREST
+        ? smooth(t,.62,.66)*(1-smooth(t,.74,.78))*(1-smooth(dry,.15,.45)) : 0;
       const points = Array.from({length:a.position.count}, (_,j) => {
         const x=a.position.getX(j), y=a.position.getY(j), belly=1-x*x;
+        const ridge=(1-Math.abs(y))*belly;
         return centre.clone().addScaledVector(along,x)
-          .addScaledVector(across, y*(.035+.965*belly)+belly*a.tideStyle.getX(i))
-          .addScaledVector(face, across.length()*(1-Math.abs(y))*belly*.48).applyMatrix4(view);
+          .addScaledVector(across, y*(.035+.965*belly)+belly*a.tideStyle.getX(i)+.52*load*ridge)
+          .addScaledVector(face, across.length()*ridge*(.48+.80*load)).applyMatrix4(view);
       });
       for (let j=0; j<index.count; j+=3) addTriangle(
         [points[index.getX(j)],points[index.getX(j+1)],points[index.getX(j+2)]],grid);
