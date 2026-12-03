@@ -172,15 +172,17 @@ export function createPainterlyParallax(config = {}, panorama = {}, centre) {
     .map(name => geometry.getAttribute(name));
   const order = Array.from({length: settings.count}, (_, i) => i);
   const viewDepth = new Float64Array(settings.count);
-  const modelView = new THREE.Matrix4(), lastView = new THREE.Matrix4();
+  const modelView = new THREE.Matrix4(), lastDepthAxis = new THREE.Vector3();
   let sorted = false;
   object.sortForCamera = camera => {
     modelView.multiplyMatrices(camera.matrixWorldInverse, object.matrixWorld);
-    if (sorted && modelView.equals(lastView)) return false;
     const e = modelView.elements;
+    // Translation adds the same view-space Z offset to every centre. Only
+    // the linear part of the depth row can change their relative order.
+    if (sorted && e[2] === lastDepthAxis.x && e[6] === lastDepthAxis.y && e[10] === lastDepthAxis.z) return false;
     for (let i = 0; i < settings.count; i++) {
       viewDepth[i] = (e[2] * directions[i * 3] + e[6] * directions[i * 3 + 1]
-        + e[10] * directions[i * 3 + 2]) * depths[i] + e[14];
+        + e[10] * directions[i * 3 + 2]) * depths[i];
     }
     order.sort((a, b) => viewDepth[a] - viewDepth[b] || a - b);
     attributes.forEach((attribute, a) => {
@@ -190,7 +192,7 @@ export function createPainterlyParallax(config = {}, panorama = {}, centre) {
       }
       attribute.needsUpdate = true;
     });
-    lastView.copy(modelView);
+    lastDepthAxis.set(e[2], e[6], e[10]);
     sorted = true;
     return true;
   };

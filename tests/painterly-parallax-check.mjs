@@ -59,7 +59,14 @@ try {
     assert.ok(camera.matrixWorld.equals(view));assert.ok(one.matrixWorld.equals(world));
     const version=direction.version;
     assert.equal(one.sortForCamera(camera),false);assert.equal(direction.version,version);
+    const attributes=names.map(name=>one.geometry.getAttribute(name));
+    const versions=attributes.map(a=>a.version);
+    camera.translateX(8);camera.translateZ(-2);camera.updateWorldMatrix(true,false);
+    assert.equal(one.sortForCamera(camera),false,'Translation preserves relative view depths');
+    assert.deepEqual(attributes.map(a=>a.version),versions);
   }
+  parent.rotation.y+=.3;parent.scale.set(1.2,.8,1);parent.updateMatrixWorld(true);
+  assert.equal(one.sortForCamera(camera),true,'A changed model-space depth axis invalidates the sort');
   console.log('Painterly parallax: three shells, deterministic GPU instances, bounded non-colliding geometry OK');
 } finally {
   for (const mesh of [one,two]) {mesh.geometry.dispose();mesh.material.dispose();}
