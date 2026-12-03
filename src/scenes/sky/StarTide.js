@@ -98,15 +98,25 @@ export function createStarTide({far, radius, centre, seed, skyUniforms}) {
     east.applyAxisAngle(normal,roll);
     north.applyAxisAngle(normal,roll);
     const span=.17+.09*random(), curl=(.08+.07*random())*(i%2?1:-1);
+    // Vary the silhouette of the whole current. A level crest gives a bow;
+    // tilting it through zero produces a turn and a counterturn. Both
+    // depth layers use the same shape at each sky anchor.
+    const tilt=1.65*Math.sin(azimuth+.7);
+    const crest=1-.45*Math.abs(tilt);
     const depth=far?radius*.98:105+random()*185;
     const count=far?12:32;
     for(let j=0;j<count;j++) {
       const u=2*(j+random())/count-1, pressure=1-.65*Math.abs(u);
       const lane=j%4, spineMark=lane===0;
       const r=depth*(far?1:1+.09*lane);
-      const lateral=curl*(1-u*u)+lane*.007+(.5-random())*(spineMark?.008:.035);
+      const belly=1-u*u, profile=crest+tilt*u;
+      // Side lanes peel away downstream, exposing the sky between dry tips.
+      const tail=Math.max(0,u+.1);
+      const fork=curl*lane*.16;
+      const lateral=curl*belly*profile+fork*tail*tail+lane*.007+(.5-random())*(spineMark?.008:.035);
       const direction=normal.clone().addScaledVector(east,u*span).addScaledVector(north,lateral).normalize();
-      const axis=east.clone().multiplyScalar(span).addScaledVector(north,-2*curl*u);
+      const slope=curl*(belly*tilt-2*u*profile)+2*fork*tail;
+      const axis=east.clone().multiplyScalar(span).addScaledVector(north,slope);
       axis.addScaledVector(direction,-axis.dot(direction)).normalize();
       const cross=new THREE.Vector3().crossVectors(axis,direction).normalize();
       const tint=cobalt.clone().lerp(turquoise,.2+pressure*random()*.62);
