@@ -148,15 +148,19 @@ export function createStarTide({far, radius, centre, seed, skyUniforms}) {
           const a = tilt+2*Math.PI*(j+.32*random())/count+.38*ring;
           // The outer blue halo trails off to one side, leaving a dark gap.
           if (ring>=2 && Math.cos(a-tilt)>.93-(ring-2)*.23) continue;
-          const r = size*(.12+.31*ring)*(.92+.10*random()+.09*Math.sin(3*a+tilt));
+          const r = size*(.095+.30*ring)*(.91+.10*random()+.16*Math.sin(a+tilt+.7*ring));
           const point = centre.clone().addScaledVector(east,r*Math.cos(a))
             .addScaledVector(north,r*.83*Math.sin(a)).addScaledVector(ray,size*(ring*.06+.07*random()));
           const tangent = east.clone().multiplyScalar(-Math.sin(a)).addScaledVector(north,.83*Math.cos(a)).normalize();
+          // Lay the core across the inner orbit, like a loaded dab dragged once.
+          if (ring===0) tangent.copy(east).multiplyScalar(Math.cos(tilt)).addScaledVector(north,Math.sin(tilt));
           const cross = new THREE.Vector3().crossVectors(tangent,ray);
           const tint = palette[ring].clone().lerp(palette[Math.max(0,ring-1)],random()*.42);
           centres.push(...point.toArray());
-          lengths.push(...tangent.multiplyScalar(size*(.14+.027*ring)*(.8+.4*random())).toArray());
-          widths.push(...cross.multiplyScalar(size*(.13-.017*ring)*(.8+.4*random())).toArray());
+          lengths.push(...tangent.multiplyScalar(size*(.19+.045*ring)*(.8+.4*random())).toArray());
+          widths.push(...cross.multiplyScalar(size*(.115-.018*ring)*(.8+.4*random())).toArray());
+          // Only the inner gold and cream carry their own light.
+          tint.multiplyScalar([2.9,1.75,1,.94][ring]);
           colours.push(...tint.toArray());
           styles.push(.38+random()*.7,.24+ring*.12,0,random());
         }
@@ -189,6 +193,7 @@ export function createStarTide({far, radius, centre, seed, skyUniforms}) {
       varying vec3 vUnderpaint;
       varying vec2 vBrush;
       varying float vDry;
+      varying float vSeed;
       void main(){
         vec2 p=position.xy;
         float belly=1.-p.x*p.x;
@@ -226,7 +231,7 @@ export function createStarTide({far, radius, centre, seed, skyUniforms}) {
           vPigment*=1.+.52*flank;
           vPigment+=vec3(.12,.082,.035)*max(flank,0.)*(1.-tideStyle.y)*intensity;
         #endif
-        vBrush=p;vDry=tideStyle.y;
+        vBrush=p;vDry=tideStyle.y;vSeed=tideStyle.w;
         gl_Position=projectionMatrix*modelViewMatrix*vec4(at,1.);
       }`,
     fragmentShader:`
@@ -234,16 +239,30 @@ export function createStarTide({far, radius, centre, seed, skyUniforms}) {
       varying vec3 vUnderpaint;
       varying vec2 vBrush;
       varying float vDry;
+      varying float vSeed;
       void main(){
         float phase=vBrush.y*11.+vBrush.x*2.;
         #ifdef LOADED_CREST
-          phase+=1.4*sin(vBrush.x*4.+vBrush.y*2.);
+          phase+=1.4*sin(vBrush.x*4.+vBrush.y*2.+vSeed*6.28);
         #endif
         float grain=sin(phase)*(1.-smoothstep(.6,2.8,fwidth(phase)));
         vec3 pigment=vPigment*(1.+grain*vDry*.18);
+        #ifdef LOADED_CREST
+          // Resolve the channels between bristles only when the stroke is wide
+          // on screen. At a distance the same stroke retains a continuous edge.
+          float resolved=1.-smoothstep(.018,.09,fwidth(vBrush.y));
+          float channel=vBrush.y+.13*sin(3.7*vBrush.x+vSeed*6.28)+.18*vBrush.x;
+          float opening=smoothstep(-.95,.35,vBrush.x+vSeed*.7);
+          float gap=min(abs(channel-.38),abs(channel+.41));
+          float cut=resolved*opening*(.105+.13*vDry);
+          pigment*=1.+resolved*(.18*grain+.4*exp(-12.*abs(gap-cut-.055))-.17*exp(-9.*abs(channel)));
+        #endif
         if(!gl_FrontFacing) pigment*=vec3(.63,.79,.91);
         // As the entire blade falls below one pixel, lower its contrast too.
         pigment=mix(pigment,vUnderpaint,smoothstep(1.2,3.5,fwidth(vBrush.y))*.85);
+        #ifdef LOADED_CREST
+          if(gap<cut)discard;
+        #endif
         gl_FragColor=vec4(pigment,1.);
         #include <colorspace_fragment>
       }`,
