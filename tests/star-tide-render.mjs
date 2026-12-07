@@ -128,6 +128,20 @@ try {
     const camera = add(player, [-dir[0] * 6, 2.1, -dir[2] * 6]);
     return { player, camera, target: add(player, [dir[0] * 4, 1, dir[2] * 4]), yaw };
   });
+  // Hold a real lateral input near the paint chips. Set the camera first:
+  // framePosition clears input, so calling it inside capture would hide the bank.
+  await page.evaluate(() => {
+    const {inspect}=window.starhaven;
+    assertFixture(inspect.placeFlightFixture({position:[-43,3,-48],yaw:0}));
+    assertFixture(inspect.framePosition({position:[-33,6,-35],target:[-37,4,-48],duration:.001}));
+    window.stepStarTide(2,false);
+    function assertFixture(ok){if(!ok)throw Error('Rejected strafe fixture');}
+  });
+  await page.keyboard.down('d');
+  await page.evaluate(()=>window.stepStarTide(12,false));
+  await capture('strafe-right');
+  assert(await page.evaluate(()=>window.starhaven.velocity[0]>3 && window.starhaven.flight.wake.alive>0));
+  await page.keyboard.up('d');
   await page.evaluate(() => {
     const app = window.starhaven;
     if (!app.inspect.placeFlightFixture({ position: [1.35, 1.15, 7.2], velocity: [0, 0, -2], yaw: 0 })) throw Error('Door fixture rejected');
