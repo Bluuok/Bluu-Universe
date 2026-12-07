@@ -34,6 +34,7 @@ export function appendSkyCurrents({radius,random,centres,lengths,widths,colours,
       const band = 2*(lane+.5)/current.lanes-1;
       const phase = random()*Math.PI*2, depth = radius*(current.depth+.014*band);
       const loaded = lane%4===1;
+      const edge = THREE.MathUtils.smoothstep(Math.abs(band),.48,.94);
       const count = Math.ceil(arc/(loaded?.046:.031)*(1+.25*random()));
       for (let j=0;j<count;j++) {
         const t = (j+.15+.7*random())/count;
@@ -47,16 +48,21 @@ export function appendSkyCurrents({radius,random,centres,lengths,widths,colours,
         path.getTangentAt(t,tangent);
         cross.crossVectors(tangent,ray).normalize();
         const sweep = t*23+band*3;
-        const offset = current.spread*envelope*(band*swell+.22*Math.sin(sweep)
+        // Outer lanes peel away in loose fans. Smaller dry dabs at their tips
+        // let the underpainting show through between a crest and its echo.
+        const fanPhase = t*15+Math.sign(band)*1.4;
+        const fan = band*edge*(.85+.80*Math.sin(fanPhase));
+        const offset = current.spread*envelope*(band*swell+fan+.22*Math.sin(sweep)
           +.14*Math.sin(t*41+phase)+.11*(random()-.5));
         ray.addScaledVector(cross,offset).normalize();
-        const laneSlope = .22*23*Math.cos(sweep)+.14*41*Math.cos(t*41+phase);
+        const laneSlope = .22*23*Math.cos(sweep)+.14*41*Math.cos(t*41+phase)
+          +band*edge*.80*15*Math.cos(fanPhase);
         tangent.addScaledVector(cross,current.spread*envelope/arc*laneSlope);
         tangent.addScaledVector(ray,-tangent.dot(ray)).normalize();
         cross.crossVectors(tangent,ray).normalize();
         const pressure = (.32+.68*envelope)*(.64+.52*random());
-        const halfLength = depth*pressure*(arc/count)*(loaded?.89:.62);
-        const halfWidth = depth*pressure*(loaded?.0064:.0029)*(.62+.72*random());
+        const halfLength = depth*pressure*(arc/count)*(loaded?.89:.62)*(1-.32*edge);
+        const halfWidth = depth*pressure*(loaded?.0064:.0029)*(.62+.72*random())*(1-.42*edge);
         pigment.copy(ink).lerp(cobalt,.3+.68*random())
           .lerp(turquoise,(.23+.55*crest)*(1-Math.abs(band)));
         if (band>-.18 && band<.58 && crest>.35 && (lane%4===0 || random()<crest*.24)) {
