@@ -31,6 +31,14 @@ export function createStarTide({far, radius, centre, seed, skyUniforms}) {
     const across = new THREE.Vector3().crossVectors(along,sight).normalize();
     const scale = far ? point.length()/spine.getPointAt(t).distanceTo(porch) : distanceScale;
     point.addScaledVector(across,lateral*scale).addScaledVector(sight,lift*scale);
+    // Arch the nearest painted strand over the flight path at the outer lip.
+    // Keep its longer leaders on the shoulders and stagger the tips at the crown.
+    if (!far && !loose && distanceScale<1) {
+      const arch = 1-THREE.MathUtils.smoothstep(Math.abs(t-.705),.02,.12);
+      point.y += arch*(4.1+.35*lateral);
+      length *= 1-.46*arch;
+      width *= 1-.20*arch;
+    }
     const colour = cobalt.clone().lerp(turquoise,random()*.38+.40*(1-dry)).lerp(ochre,warm);
     centres.push(...point.toArray());
     lengths.push(...along.multiplyScalar(length*scale*.5).toArray());
