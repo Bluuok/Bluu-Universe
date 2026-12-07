@@ -35,7 +35,18 @@ try{
   let worst=0;for(let i=0;i<90;i++){time+=1/60;current.update(1/60,time,speed,new THREE.Vector3(0,0,-12*speed),{thrust,braking,pitch,yaw:i*turn});const e=envelope(CollisionManifest.capsule);worst=Math.max(worst,e.maximum);assert(e.enclosed,name+' body exceeds unchanged capsule');}
   assert(Math.abs(current.modelRoot.rotation.x)<.29);report.poses.push({name,worst,lean:current.modelRoot.rotation.x,wake:current.wake.telemetry});
  }
+ for(const sign of [-1,1]){
+  const velocity=new THREE.Vector3(sign*12,0,0);
+  for(let i=0;i<60;i++){
+   time+=1/60;current.update(1/60,time,1,velocity,{thrust:1,yaw:0});
+   assert(envelope(CollisionManifest.capsule).enclosed,'Strafing fittings must stay inside the flight capsule');
+  }
+  assert(current.modelRoot.rotation.z*sign>.15);
+  assert(current.exhaust.jets.every(({nozzle})=>nozzle.rotation.y*sign<-.3));
+  report.poses.push({name:sign<0?'strafe-left':'strafe-right',bank:current.modelRoot.rotation.z});
+ }
  for(let i=0;i<180;i++){time+=1/60;current.update(1/60,time,0,new THREE.Vector3(),{thrust:0,pitch:0,yaw:0});}
+ assert(Math.abs(current.modelRoot.rotation.z)<.001);
  check('Resting body and opaque nozzles fit the existing narrow docking capsule',()=>{const e=envelope(CollisionManifest.dockingCapsule);report.docking=e;assert(e.enclosed);return e;});
  check('All opaque fittings and flame fade with the character',()=>{current.setPresence(0);for(const m of current.getSolidMeshes())for(const mat of [m.material].flat()){assert.equal(mat.opacity,0);assert.equal(mat.depthWrite,false);}for(const jet of current.exhaust.jets)assert.equal(jet.flame.material.uniforms.presence.value,0);current.setPresence(1);return {opaqueMeshes:current.getSolidMeshes().length};});
  report.status='passed';

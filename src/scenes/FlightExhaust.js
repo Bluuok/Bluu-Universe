@@ -19,12 +19,13 @@ export class FlightExhaust{
     }
   }
   setPresence(value){for(const jet of this.jets)jet.flame.material.uniforms.presence.value=value;}
-  update(dt,time,thrust,braking,bodyLean=0,pitch=0){
+  update(dt,time,thrust,braking,bodyLean=0,pitch=0,strafe=0){
     this.power=THREE.MathUtils.lerp(this.power,braking?0:thrust,1-Math.exp(-13*dt));
     for(const {nozzle,core,flame} of this.jets){
       // Keep the mount on the backpack while the outlet aims aft. The body's
       // Small body lean must not turn the exhaust into an upward plume.
       nozzle.rotation.x=-bodyLean-THREE.MathUtils.clamp(pitch,-.7,.7);
+      nozzle.rotation.y=-strafe*.42;
       core.scale.setScalar(.65+this.power*.5);core.scale.z*=.5;flame.scale.set(.7+this.power*.47,.7+this.power*.47,FlightEffects.plume.idleLength+this.power*FlightEffects.plume.thrustLength);flame.material.uniforms.power.value=this.power;flame.material.uniforms.time.value=time;
     }
     this.telemetry={power:this.power,length:FlightEffects.plume.idleLength+this.power*FlightEffects.plume.thrustLength,continuousNozzles:2,drivenBy:'thrust',bodyLean,nozzlePitch:this.jets[0].nozzle.rotation.x};

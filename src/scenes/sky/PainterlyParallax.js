@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {environmentSampling} from './SkyShaders.js';
+import {createStarTide} from './StarTide.js';
 
 // Depth-aware, non-colliding paint between the 2D panorama and near 3D clouds.
 // The strokes are authored on nested world-fixed spherical shells; their
@@ -97,7 +98,7 @@ export const DEFAULT_PARALLAX = Object.freeze({
  * All directions and sizes are deterministic, so route screenshots are stable.
  * The caller exclusively owns the panorama texture and releases this geometry.
  */
-export function createPainterlyParallax(config = {}, panorama = {}) {
+export function createPainterlyParallax(config = {}, panorama = {}, centre) {
   const settings = {...DEFAULT_PARALLAX, ...config};
   const {radii, weights} = settings;
   if (!Number.isInteger(settings.count) || settings.count < 1 ||
@@ -171,17 +172,28 @@ export function createPainterlyParallax(config = {}, panorama = {}) {
     .map(name => geometry.getAttribute(name));
   const order = Array.from({length: settings.count}, (_, i) => i);
   const viewDepth = new Float64Array(settings.count);
-  const modelView = new THREE.Matrix4(), lastView = new THREE.Matrix4();
+  const compareDepth = (a, b) => viewDepth[a] - viewDepth[b] || a - b;
+  const modelView = new THREE.Matrix4(), lastDepthAxis = new THREE.Vector3();
   let sorted = false;
   object.sortForCamera = camera => {
     modelView.multiplyMatrices(camera.matrixWorldInverse, object.matrixWorld);
-    if (sorted && modelView.equals(lastView)) return false;
     const e = modelView.elements;
+    // Translation adds the same view-space Z offset to every centre. Only
+    // the linear part of the depth row can change their relative order.
+    if (sorted && e[2] === lastDepthAxis.x && e[6] === lastDepthAxis.y && e[10] === lastDepthAxis.z) return false;
     for (let i = 0; i < settings.count; i++) {
       viewDepth[i] = (e[2] * directions[i * 3] + e[6] * directions[i * 3 + 1]
-        + e[10] * directions[i * 3 + 2]) * depths[i] + e[14];
+        + e[10] * directions[i * 3 + 2]) * depths[i];
     }
-    order.sort((a, b) => viewDepth[a] - viewDepth[b] || a - b);
+    lastDepthAxis.set(e[2], e[6], e[10]);
+    // A changed view axis can leave every pair in the same order. Use the
+    // sort's exact tie-break so even nearly coincident strokes stay stable.
+    if (sorted) {
+      let i = 1;
+      while (i < order.length && compareDepth(order[i - 1], order[i]) <= 0) i++;
+      if (i === order.length) return false;
+    }
+    order.sort(compareDepth);
     attributes.forEach((attribute, a) => {
       const width = attribute.itemSize, source = sources[a], destination = attribute.array;
       for (let i = 0; i < settings.count; i++) {
@@ -189,10 +201,13 @@ export function createPainterlyParallax(config = {}, panorama = {}) {
       }
       attribute.needsUpdate = true;
     });
-    lastView.copy(modelView);
     sorted = true;
     return true;
   };
   object.userData.sorting = 'camera-depth-per-stroke-centre';
+  if (centre) {
+    object.tide = createStarTide({far:false,centre,seed:settings.seed,skyUniforms:material.uniforms});
+    object.add(object.tide);
+  }
   return object;
 }
