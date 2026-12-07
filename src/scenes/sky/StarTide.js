@@ -129,6 +129,40 @@ export function createStarTide({far, radius, centre, seed, skyUniforms}) {
       styles.push(curl*13,spineMark?.28:.68,0,random());
     }
   }
+  // Broken orbits of short, loaded marks. All centres stay in world space
+  // so a pilot can pass between a star and the much more distant sky.
+  if (!far) {
+    const palette = ['#fff0ab', '#e8b657', '#9eb9a1', '#608bb6'].map(hex => new THREE.Color(hex));
+    for (const [x,y,z,size,depth] of [
+      [-.83,-.18,-.70,7.8,178], [-.23,-.12,-.97,3.2,142],
+      [.82,.30,.48,6.4,218], [-.28,.89,.38,4.5,155], [.42,-.81,.41,5.4,196],
+    ]) {
+      const ray = new THREE.Vector3(x,y,z).normalize();
+      const east = new THREE.Vector3().crossVectors(ray,new THREE.Vector3(0,1,0)).normalize();
+      const north = new THREE.Vector3().crossVectors(east,ray);
+      const centre = porch.clone().addScaledVector(ray,depth).sub(origin);
+      const tilt = random()*Math.PI;
+      for (let ring=0;ring<4;ring++) {
+        const count = [7,15,22,26][ring];
+        for (let j=0;j<count;j++) {
+          const a = tilt+2*Math.PI*(j+.32*random())/count+.38*ring;
+          // The outer blue halo trails off to one side, leaving a dark gap.
+          if (ring>=2 && Math.cos(a-tilt)>.93-(ring-2)*.23) continue;
+          const r = size*(.12+.31*ring)*(.92+.10*random()+.09*Math.sin(3*a+tilt));
+          const point = centre.clone().addScaledVector(east,r*Math.cos(a))
+            .addScaledVector(north,r*.83*Math.sin(a)).addScaledVector(ray,size*(ring*.06+.07*random()));
+          const tangent = east.clone().multiplyScalar(-Math.sin(a)).addScaledVector(north,.83*Math.cos(a)).normalize();
+          const cross = new THREE.Vector3().crossVectors(tangent,ray);
+          const tint = palette[ring].clone().lerp(palette[Math.max(0,ring-1)],random()*.42);
+          centres.push(...point.toArray());
+          lengths.push(...tangent.multiplyScalar(size*(.14+.027*ring)*(.8+.4*random())).toArray());
+          widths.push(...cross.multiplyScalar(size*(.13-.017*ring)*(.8+.4*random())).toArray());
+          colours.push(...tint.toArray());
+          styles.push(.38+random()*.7,.24+ring*.12,0,random());
+        }
+      }
+    }
+  }
   const base=new THREE.PlaneGeometry(2,2,8,2);
   const geometry=new THREE.InstancedBufferGeometry();
   geometry.setIndex(base.index.clone());
@@ -143,12 +177,14 @@ export function createStarTide({far, radius, centre, seed, skyUniforms}) {
     side:THREE.DoubleSide,toneMapped:false,fog:false,
     defines:far?{}:{LOADED_CREST:1},
     uniforms:{panorama:skyUniforms.panorama,intensity:skyUniforms.intensity,
-      longitude:skyUniforms.longitude,tideTime:{value:0}},
+      longitude:skyUniforms.longitude,tideTime:{value:0},
+      pilotPosition:{value:new THREE.Vector3()},pilotVelocity:{value:new THREE.Vector3()}},
     vertexShader:`
       ${environmentSampling}
       attribute vec3 tideCentre,tideAlong,tideAcross,tideColour;
       attribute vec4 tideStyle;
       uniform float tideTime;
+      uniform vec3 pilotPosition,pilotVelocity;
       varying vec3 vPigment;
       varying vec3 vUnderpaint;
       varying vec2 vBrush;
@@ -169,6 +205,11 @@ export function createStarTide({far, radius, centre, seed, skyUniforms}) {
         float pulse=0.;
         ${far?'':`if(tideStyle.z<0.){
           at+=normalize(tideAlong)*sin(tideTime*.32+tideStyle.w*6.28)*.55;
+          vec3 fromPilot=(modelMatrix*vec4(tideCentre,1.)).xyz-pilotPosition;
+          float reach=1.-smoothstep(1.,11.,length(fromPilot));
+          float speed=min(length(pilotVelocity)*.0833,1.);
+          at+=reach*(speed*2.2*fromPilot/max(length(fromPilot),.1)+pilotVelocity*.09);
+          pulse=.60*reach*speed;
         }else{
           float phase=fract(tideStyle.z-tideTime*.043+.16+tideStyle.y*.032);
           pulse=exp(-40.*phase)*smoothstep(0.,.016,phase)*smoothstep(.48,.6,tideStyle.z)*(1.-smoothstep(.76,.86,tideStyle.z));
@@ -178,6 +219,13 @@ export function createStarTide({far, radius, centre, seed, skyUniforms}) {
         vPigment=(mix(sky,tideColour,${far?'.54':'.79'})*(.81+.32*ridge)
           +vec3(.22,.27,.25)*pulse*ridge)*intensity;
         vPigment*=1.+load*(.48*ridge-.24*max(0.,-p.y));
+        #ifdef LOADED_CREST
+          // Warm light grazes one flank. The opposing edge keeps its cobalt shadow.
+          float rake=dot(normalize(tideAcross),normalize(vec3(-.72,.64,.26)));
+          float flank=p.y*rake*belly;
+          vPigment*=1.+.52*flank;
+          vPigment+=vec3(.12,.082,.035)*max(flank,0.)*(1.-tideStyle.y)*intensity;
+        #endif
         vBrush=p;vDry=tideStyle.y;
         gl_Position=projectionMatrix*modelViewMatrix*vec4(at,1.);
       }`,
@@ -188,6 +236,9 @@ export function createStarTide({far, radius, centre, seed, skyUniforms}) {
       varying float vDry;
       void main(){
         float phase=vBrush.y*11.+vBrush.x*2.;
+        #ifdef LOADED_CREST
+          phase+=1.4*sin(vBrush.x*4.+vBrush.y*2.);
+        #endif
         float grain=sin(phase)*(1.-smoothstep(.6,2.8,fwidth(phase)));
         vec3 pigment=vPigment*(1.+grain*vDry*.18);
         if(!gl_FrontFacing) pigment*=vec3(.63,.79,.91);

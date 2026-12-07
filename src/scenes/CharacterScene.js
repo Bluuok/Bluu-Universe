@@ -72,7 +72,12 @@ export class CharacterScene {
     const turn=this.lastYaw===undefined?0:THREE.MathUtils.euclideanModulo(yaw-this.lastYaw+Math.PI,Math.PI*2)-Math.PI;
     const pose=FlightTuning.pose;
     this.lastYaw=yaw;this.turnLean=THREE.MathUtils.lerp(this.turnLean||0,THREE.MathUtils.clamp(turn/Math.max(dt,.001),-1.65,1.65),1-Math.exp(-pose.turnResponse*dt));
-    this.modelRoot.rotation.z=-this.turnLean*pose.bank*Math.min(speed,1);
+    // Project collision-resolved travel onto the pilot's right axis. A slide
+    // remains readable even when the mouse and the pilot's heading are still.
+    const lateralSpeed=velocity ? velocity.x*Math.cos(yaw)-velocity.z*Math.sin(yaw) : 0;
+    const strafe=THREE.MathUtils.clamp(lateralSpeed/FlightTuning.movement.speed,-1,1);
+    this.strafeLean=THREE.MathUtils.damp(this.strafeLean||0,strafe,pose.turnResponse,dt);
+    this.modelRoot.rotation.z=-this.turnLean*pose.bank*Math.min(speed,1)+this.strafeLean*.22;
     this.flightPose=braking?'brake':thrust>.05?'thrust':speed>.04?'glide':'float';
     this.modelRoot.position.y=(this.pivotHeight||0)+Math.sin(time*1.6)*.04;
     const lean=(braking?pose.brakeLean:thrust*pose.thrustLean+(1-thrust)*Math.min(speed,1)*pose.coastLean)-MathUtilsPitch(flight.pitch)*.06;
@@ -83,7 +88,7 @@ export class CharacterScene {
     offset('leftArm','z',this.poseBrake*.3-this.poseThrust*.14+this.turnLean*.025);offset('rightArm','z',-this.poseBrake*.3+this.poseThrust*.14+this.turnLean*.025);
     offset('leftForearm','x',this.poseBrake*.20-this.poseThrust*.18);offset('rightForearm','x',this.poseBrake*.20-this.poseThrust*.18);
     offset('leftLeg','x',this.poseThrust*.12-this.poseBrake*.12);offset('rightLeg','x',this.poseThrust*.12-this.poseBrake*.12);
-    this.exhaust?.update(dt,time,thrust,braking,this.modelRoot.rotation.x,flight.pitch||0);this.group.updateWorldMatrix(true,true);
+    this.exhaust?.update(dt,time,thrust,braking,this.modelRoot.rotation.x,flight.pitch||0,this.strafeLean);this.group.updateWorldMatrix(true,true);
     this.wake.update(dt,{thrust,braking,speed,velocity,turn:this.turnLean,nozzles:this.exhaust?.jets.map(j=>j.nozzle)||[],visible:this.group.visible,position:this.group.position});
   }
   setVisible(v){this.group.visible=v;this.points.visible=v;if(!v)this.wake.clear();}

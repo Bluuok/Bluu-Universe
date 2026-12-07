@@ -289,7 +289,18 @@ export class SpaceScene {
     if (this.robotEyes) this.robotEyes.emissiveIntensity = 1.65 + Math.sin(t * 2.0) * 0.16;
   }
 
-  updateAmbient(dt,camera,options){this.backdrop.prepareForCamera(camera);this.flybys?.update(dt,camera,options);this.wordField?.update(dt,camera,options);this.paintFlow?.update(dt,options);}
+  updateAmbient(dt,camera,options){
+    this.backdrop.prepareForCamera(camera);
+    const tide=this.backdrop.parallax?.tide;
+    if(tide){
+      const {pilotPosition,pilotVelocity}=tide.material.uniforms;
+      if(options.enabled && !options.paused && !this.paintFlow?.motionQuery?.matches && options.player && options.velocity){
+        pilotPosition.value.copy(options.player);
+        pilotVelocity.value.copy(options.velocity);
+      }else pilotVelocity.value.set(0,0,0);
+    }
+    this.flybys?.update(dt,camera,options);this.wordField?.update(dt,camera,options);this.paintFlow?.update(dt,options);
+  }
   disposeAmbient(){this.flybys?.dispose();this.wordField?.dispose();this.paintFlow?.dispose();this.backdrop.dispose();}
 
   setInteriorProgress(progress) {

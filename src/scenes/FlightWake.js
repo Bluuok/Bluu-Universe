@@ -28,7 +28,8 @@ export class FlightWake {
         void main(){vec2 p=gl_PointCoord*2.-1.;float along=dot(p,vAxis);float across=dot(p,vec2(-vAxis.y,vAxis.x))*vAspect;
           float taper=mix(.45,1.,smoothstep(-.8,.5,along));float r=length(vec2(along,across/max(.2,taper)));
           float pigment=1.-smoothstep(.16,.95,r);float alpha=pigment*vAlpha*presence;
-          if(alpha<.008)discard;gl_FragColor=vec4(vColor,alpha);
+          float ridge=1.-smoothstep(.0,.48,abs(across+.20+.12*along));
+          if(alpha<.008)discard;gl_FragColor=vec4(vColor*(.83+.35*ridge),alpha);
           #include <colorspace_fragment>
         }`});
     this.points=new THREE.Points(this.geometry,this.material);this.points.name='BlueGoldFlightWake';this.points.frustumCulled=false;scene.add(this.points);
