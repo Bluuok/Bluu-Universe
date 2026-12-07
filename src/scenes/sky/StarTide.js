@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {environmentSampling} from './SkyShaders.js';
+import {appendSkyCurrents} from './PaintedSkyCurrents.js';
 
 // World landmarks at different distances. Their silhouettes converge from
 // the porch; the strands deliberately separate again when the player strafes.
@@ -11,7 +12,7 @@ const porch = new THREE.Vector3(6.337,12.857,29.667);
 const cobalt = new THREE.Color('#4164a6'), turquoise = new THREE.Color('#6aaebd');
 const ochre = new THREE.Color('#c6a269');
 
-// An eight-segment blade with a raised centre and a darker underside.
+// A tapered blade with a raised centre and a darker underside.
 // A continuous geometric taper keeps its silhouette antialiased by MSAA.
 export function createStarTide({far, radius, centre, seed, skyUniforms}) {
   const origin = new THREE.Vector3(...centre);
@@ -175,7 +176,10 @@ export function createStarTide({far, radius, centre, seed, skyUniforms}) {
       }
     }
   }
-  const base=new THREE.PlaneGeometry(2,2,8,2);
+  if (far) appendSkyCurrents({radius,random,centres,lengths,widths,colours,styles});
+  // At sky distance four spans describe the silhouette. Retain the raised
+  // centre row on both layers and the finer curve on flyable foreground paint.
+  const base=new THREE.PlaneGeometry(2,2,far ? 4 : 8,2);
   const geometry=new THREE.InstancedBufferGeometry();
   geometry.setIndex(base.index.clone());
   geometry.setAttribute('position',base.attributes.position.clone());
