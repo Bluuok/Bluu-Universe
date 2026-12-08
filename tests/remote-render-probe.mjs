@@ -89,6 +89,13 @@ try {
       await page.waitForFunction(()=>!starhaven.cameraProgress.transition);
       await frame(name,{settle:true,finishGPU:true});
     }
+    await page.keyboard.down('w');
+    try {
+      await page.waitForFunction(()=>starhaven.flight.exhaust?.power>.25,null,{timeout:45000});
+      await frame('thrust',{settle:true,finishGPU:true});
+    } finally {
+      await page.keyboard.up('w');
+    }
     assert.deepEqual(report.errors,[]);
     assert.deepEqual(report.requestFailures,[]);
   } else if(studioCheck){

@@ -42,9 +42,13 @@ export class CharacterScene {
     this.provisional=Boolean(this.manifest.provisional);
     this.exhaust=new FlightExhaust(this.modelRoot,this.manifest.backpack);
     const mounts=['JetPort','JetStarboard'];
-    this.exhaust.jets.forEach(({nozzle},index)=>{
+    const inverseRoot=this.modelRoot.getWorldQuaternion(new THREE.Quaternion()).invert();
+    this.exhaust.jets.forEach(({anchor},index)=>{
       const mount=model.getObjectByName(mounts[index]);
-      if(mount)this.modelRoot.worldToLocal(mount.getWorldPosition(nozzle.position));
+      if(mount){
+        this.modelRoot.worldToLocal(mount.getWorldPosition(anchor.position));
+        anchor.quaternion.copy(inverseRoot).multiply(mount.getWorldQuaternion(new THREE.Quaternion()));
+      }
     });
   }
   placeholder(){

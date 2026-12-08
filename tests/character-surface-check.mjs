@@ -27,30 +27,31 @@ try{
   assert.equal(clip.name,AnimationMap.float);
   assert.equal(clip.tracks.length,8);
   const solid=current.getSolidMeshes().filter(m=>m.isSkinnedMesh);
-  assert(solid.some(m=>m.material.name==='Indigo solar glass' && m.material.vertexColors));
+  assert(solid.some(m=>m.material.name==='Midnight optical shield' && m.material.opacity===1));
   return {joints:Object.keys(AnimationMap.bones).length,skinnedPrimitives:solid.length,clip:clip.name};
  });
- check('Round enamel helmet and sculpted face survive export',()=>{
-  const meshes=current.getSolidMeshes().filter(m=>m.isSkinnedMesh);
-  const shell=meshes.find(m=>m.material.name==='Porcelain enamel');
-  const head=shell.skeleton.bones.findIndex(b=>b.name===AnimationMap.bones.head);
-  const {position,skinIndex}=shell.geometry.attributes;
-  const box=new THREE.Box3(),point=new THREE.Vector3();
-  for(let i=0;i<position.count;i++){
-   if(skinIndex.getX(i)===head)box.expandByPoint(point.fromBufferAttribute(position,i));
+ check('Approved front and side proportions survive export',()=>{
+  const body=new THREE.Box3(),helmet=new THREE.Box3(),point=new THREE.Vector3();
+  for(const mesh of current.getSolidMeshes().filter(m=>m.isSkinnedMesh)){
+   const head=mesh.skeleton.bones.findIndex(b=>b.name===AnimationMap.bones.head);
+   const {position,skinIndex}=mesh.geometry.attributes;
+   for(let i=0;i<position.count;i++){
+    point.fromBufferAttribute(position,i);body.expandByPoint(point);
+    if(skinIndex.getX(i)===head)helmet.expandByPoint(point);
+   }
   }
-  const size=box.getSize(point);
-  assert(size.y/size.x>.94 && size.y/size.x<1.08,'Helmet height must match its width');
-  assert(size.z/size.y>.90,'Helmet depth must read as a globe in profile');
-  const cheeks=meshes.find(m=>m.material.name==='Honey biscuit vinyl');
-  assert(cheeks?.material.vertexColors && cheeks.geometry.hasAttribute('color'));
-  assert(meshes.some(m=>m.material.name==='Espresso glass'));
-  return {heightToWidth:size.y/size.x,depthToHeight:size.z/size.y};
+  const size=helmet.getSize(new THREE.Vector3()),height=body.max.y-body.min.y;
+  assert(size.y/height>.60 && size.y/height<.625,'Front reference helmet is 61% of the character');
+  assert(size.z/size.y>.90 && size.z/size.y<.99,'Side reference includes the convex shield');
+  return {helmetFraction:size.y/height,depthToHeight:size.z/size.y};
  });
  check('Both vectoring nozzles meet their authored pack sockets',()=>{
-  current.exhaust.jets.forEach(({nozzle},i)=>{
+  current.exhaust.jets.forEach(({nozzle,flame},i)=>{
    const mount=current.model.getObjectByName(['JetPort','JetStarboard'][i]);
    assert(mount);
+   assert.equal(flame.visible,false);
+   nozzle.updateWorldMatrix(true,false);
+   assert(new THREE.Vector3(0,0,-1).transformDirection(nozzle.matrixWorld).y<-.999);
    assert(nozzle.getWorldPosition(new THREE.Vector3()).distanceTo(mount.getWorldPosition(new THREE.Vector3()))<1e-5);
   });
   return {sockets:2};
@@ -59,6 +60,8 @@ try{
  for(const [name,thrust,braking,pitch,turn]of [['float',0,false,0,0],['thrust',1,false,0,0],['rise-look',1,false,1.3,.035],['fall-look',1,false,-1.3,-.035],['brake',0,true,0,0],['coast',0,false,0,0]]){
   const speed=name==='float'?0:thrust||.3;
   let worst=0;for(let i=0;i<90;i++){time+=1/60;current.update(1/60,time,speed,new THREE.Vector3(0,0,-12*speed),{thrust,braking,pitch,yaw:i*turn});const e=envelope(CollisionManifest.capsule);worst=Math.max(worst,e.maximum);assert(e.enclosed,name+' body exceeds unchanged capsule');}
+  if(name==='thrust')assert(current.exhaust.jets.every(({flame,nozzle})=>
+   flame.visible && new THREE.Vector3(0,0,-1).transformDirection(nozzle.matrixWorld).y<-.9));
   assert(Math.abs(current.modelRoot.rotation.x)<.29);report.poses.push({name,worst,lean:current.modelRoot.rotation.x,wake:current.wake.telemetry});
  }
  for(const sign of [-1,1]){

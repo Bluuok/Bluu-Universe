@@ -4,7 +4,8 @@ import {VortexManifest} from './VortexManifest.js';
 import {ExplorationBounds,ExplorationTuning} from './ExplorationManifest.js';
 import {WordFieldManifest} from './WordFieldManifest.js';
 export const AssetManifest = {
-  character: { url:'/assets/character/astronaut.glb', format:'glb', height:1.7, rotation:[0,0,0], position:[-5.5,2,8.5], provisional:false },
+  character: { url:'/assets/character/astronaut.glb', format:'glb', height:1.7, rotation:[0,0,0], position:[-5.5,2,8.5], provisional:false,
+    backpack:{nozzles:{integrated:true,effectScale:.54}} },
   building: BuildingLayout,
   vortex: VortexManifest,
   room:{ base:'/assets/room/', starOrnament:{enabled:true,url:'/assets/room/props/star-ceramic.png',support:[-.82,2.8,-3.65],height:.68,yaw:-.35,alphaBase:.94657}, labelOffsets:{threadcove:[-40,-18],clawtide:[40,10],contributions:[0,0],contact:[0,22]}, interactables:{threadcove:'leftMonitor',clawtide:'rightMonitor',contributions:'whiteboard',contact:'contactCard'}, overview:BuildingLayout.anchors.roomOverview },

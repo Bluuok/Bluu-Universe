@@ -1,6 +1,6 @@
 {
   "url": "/assets/character/astronaut.glb",
-  "title": "Aster EVA pilot",
+  "title": "Starhaven EVA pilot",
   "height": 1.7,
   "rotation": [
     0,
@@ -8,5 +8,5 @@
     0
   ],
   "provisional": false,
-  "sha256": "c944c57a7b881d10a0b529abe27a895d8b11dc92f55e8641de5eda78dd9ed1a0"
+  "sha256": "5944eb2f4935297ce418707896c34304deecdac85438640dfdd5eb17b44c3a56"
 }
