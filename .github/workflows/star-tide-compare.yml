@@ -5,6 +5,7 @@ on:
     types: [opened, reopened, synchronize]
     paths:
       - 'src/scenes/sky/StarTide.js'
+      - 'src/scenes/sky/PaintedSkyCurrents.js'
       - 'tests/star-tide-render.mjs'
       - '.github/workflows/star-tide-compare.yml'
   workflow_dispatch:
