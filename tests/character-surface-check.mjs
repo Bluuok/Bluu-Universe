@@ -30,6 +30,23 @@ try{
   assert(solid.some(m=>m.material.name==='Indigo solar glass' && m.material.vertexColors));
   return {joints:Object.keys(AnimationMap.bones).length,skinnedPrimitives:solid.length,clip:clip.name};
  });
+ check('Round enamel helmet and sculpted face survive export',()=>{
+  const meshes=current.getSolidMeshes().filter(m=>m.isSkinnedMesh);
+  const shell=meshes.find(m=>m.material.name==='Porcelain enamel');
+  const head=shell.skeleton.bones.findIndex(b=>b.name===AnimationMap.bones.head);
+  const {position,skinIndex}=shell.geometry.attributes;
+  const box=new THREE.Box3(),point=new THREE.Vector3();
+  for(let i=0;i<position.count;i++){
+   if(skinIndex.getX(i)===head)box.expandByPoint(point.fromBufferAttribute(position,i));
+  }
+  const size=box.getSize(point);
+  assert(size.y/size.x>.94 && size.y/size.x<1.08,'Helmet height must match its width');
+  assert(size.z/size.y>.90,'Helmet depth must read as a globe in profile');
+  const cheeks=meshes.find(m=>m.material.name==='Honey biscuit vinyl');
+  assert(cheeks?.material.vertexColors && cheeks.geometry.hasAttribute('color'));
+  assert(meshes.some(m=>m.material.name==='Espresso glass'));
+  return {heightToWidth:size.y/size.x,depthToHeight:size.z/size.y};
+ });
  check('Both vectoring nozzles meet their authored pack sockets',()=>{
   current.exhaust.jets.forEach(({nozzle},i)=>{
    const mount=current.model.getObjectByName(['JetPort','JetStarboard'][i]);

@@ -203,18 +203,18 @@ for y,rx,rz,m in [(1.328,.171,.144,edge),(1.344,.182,.153,gold),(1.362,.176,.15,
 cx,cy,cz=0,1.515,.007
 ell("Helmet enamel shell",(cx,cy,cz),(.202,.187,.182),shell,"Helmet")
 def visor(u,v,h=1):
-    # Gently rounded corners, with the broadest part above the equator.
-    angle=u*(1.19-.38*(2*v-1)**2)
-    top=.88-.39*u*u
-    bottom=-.85+.34*u*u
-    lat=bottom+(top-bottom)*v
-    return (.207*h*math.sin(angle)*math.cos(lat),cy+.184*h*math.sin(lat),
-            cz+.193*h*math.cos(angle)*math.cos(lat))
+    # Map a quad grid to a true elliptical porthole, then lift it onto the dome.
+    t=2*v-1
+    x=.180*u*math.sqrt(1-t*t/2)
+    y=.157*t*math.sqrt(1-u*u/2)
+    z=.196*math.sqrt(1-(x/.207)**2-(y/.193)**2)
+    return (x*h,cy+y*h,cz+z*h)
 vs=[visor(-1+2*i/40,j/14) for j in range(15) for i in range(41)]
 fs=[(j*41+i,j*41+i+1,(j+1)*41+i+1,(j+1)*41+i) for j in range(14) for i in range(40)]
 visor_mesh=surface("Panoramic visor",vs,fs,glass,"Helmet")
 # An enamel-like indigo/teal gradient remains readable under the game's sky lighting.
-colors=visor_mesh.color_attributes.new(name="Glass tint",type="FLOAT_COLOR",domain="POINT")
+pigment="Pilot pigment"
+colors=visor_mesh.color_attributes.new(name=pigment,type="FLOAT_COLOR",domain="POINT")
 for j in range(15):
     for i in range(41):
         v=j/14
@@ -222,7 +222,7 @@ for j in range(15):
         horizon=math.exp(-((v-.18+.14*u)/.21)**2)*(.66+.34*abs(u))
         colors.data[j*41+i].color=(.009+horizon*.012,.021+horizon*.078,.061+horizon*.093,1)
 tint=glass.node_tree.nodes.new("ShaderNodeVertexColor")
-tint.layer_name="Glass tint"
+tint.layer_name=pigment
 glass.node_tree.links.new(tint.outputs["Color"],glass.node_tree.nodes["Principled BSDF"].inputs["Base Color"])
 outline=([visor(-1+2*i/40,0) for i in range(40)]+[visor(1,j/14) for j in range(14)]
          +[visor(1-2*i/40,1) for i in range(40)]+[visor(-1,1-j/14) for j in range(14)])
@@ -256,7 +256,7 @@ for j in range(1,rings+1):
         else:
             faces.append((k-segments,k,nxt,nxt-segments))
 face_mesh=surface("Biscuit cub face",points,faces,fur,"Helmet")
-tones=face_mesh.color_attributes.new(name="Biscuit tint",type="FLOAT_COLOR",domain="POINT")
+tones=face_mesh.color_attributes.new(name=pigment,type="FLOAT_COLOR",domain="POINT")
 base=tuple(linear("edbd85"[i:i+2]) for i in (0,2,4))
 rose=tuple(linear("e49380"[i:i+2]) for i in (0,2,4))
 for vertex in face_mesh.vertices:
@@ -266,7 +266,7 @@ for vertex in face_mesh.vertices:
     flush=.84*math.exp(-((abs(u)-.61)/.15)**2-((v+.17)/.115)**2)
     tones.data[vertex.index].color=tuple(a+(b-a)*flush for a,b in zip(base,rose))+(1,)
 paint=fur.node_tree.nodes.new("ShaderNodeVertexColor")
-paint.layer_name="Biscuit tint"
+paint.layer_name=pigment
 fur.node_tree.links.new(paint.outputs["Color"],fur.node_tree.nodes["Principled BSDF"].inputs["Base Color"])
 def feature(name,u,v,dims,material,lift=.002):
     x,y,z=cheek(u,v)
