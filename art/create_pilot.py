@@ -43,12 +43,17 @@ edge = finish("Gunmetal", "576979", .38, .54)
 light = finish("Beacon enamel", "95dfdf", .3, .12, .45)
 copper = finish("Rescue vermilion", "c55335", .58, .14)
 glint = finish("Visor reflected sky", "567897", .22, .26)
+fur = finish("Honey biscuit vinyl", "edbd85", .61)
+muzzle = finish("Vanilla muzzle", "ffe1af", .57)
+blush = finish("Apricot ear and blush", "e99a83", .63)
+eye = finish("Espresso glass", "34232b", .16, .08)
+spark = finish("Ivory catchlight", "fff5d9", .29, 0, .22)
 
 # Design coordinates are right, up, forward, shared with the flight controller.
 def world(p, bone="Suit"):
     x, y, z = p
     if bone == "Helmet":
-        return (x*1.73, -z*1.73, .927+(y-1.36)*1.65)
+        return (x*1.71, -z*1.94, .927+(y-1.36)*2.00)
     # The master sculpt has a short abdomen, stout boots and a large enamel dome.
     height = .54*min(y,.45) + .61*max(0,min(y,.82)-.45) + .85*max(0,y-.82)
     if bone.startswith("Boot"):
@@ -129,7 +134,7 @@ def ell(name, pos, radii, material, bone="Suit"):
     rx,ry,rz=radii
     rows = []
     hero = name == "Helmet enamel shell"
-    rings, slices = (22,48) if hero else (10,20)
+    rings, slices = (40,80) if hero else (14,28) if bone=="Helmet" else (10,20)
     for j in range(rings+1):
         a = -math.pi/2 + .012 + (math.pi-.024)*j/rings
         rows.append((y+ry*math.sin(a),x,z,rx*math.cos(a),rz*math.cos(a)))
@@ -194,14 +199,14 @@ star("Breast insignia",-.103,1.237,.164,.027,1)
 for y,rx,rz,m in [(1.328,.171,.144,edge),(1.344,.182,.153,gold),(1.362,.176,.15,dark)]:
     profile("Helmet locking ring",0,0,[(y,rx*.98,rz*.98),(y+.005,rx,rz),(y+.014,rx,rz)],m)
 
-# Wraparound glass panels lie on the same dome; the border follows its curvature.
+# A round helmet and a tall porthole frame the sculpted cub.
 cx,cy,cz=0,1.515,.007
 ell("Helmet enamel shell",(cx,cy,cz),(.202,.187,.182),shell,"Helmet")
 def visor(u,v,h=1):
     # Gently rounded corners, with the broadest part above the equator.
-    angle=u*(1.31-.22*(2*v-1)**4)
-    top=.65-.21*u*u
-    bottom=-.72+.35*u*u
+    angle=u*(1.19-.38*(2*v-1)**2)
+    top=.88-.39*u*u
+    bottom=-.85+.34*u*u
     lat=bottom+(top-bottom)*v
     return (.207*h*math.sin(angle)*math.cos(lat),cy+.184*h*math.sin(lat),
             cz+.193*h*math.cos(angle)*math.cos(lat))
@@ -229,23 +234,67 @@ for a,b,v,thickness in [(-.91,-.25,.80,.024),(.63,.91,.27,.014)]:
         width=thickness*math.sin(math.pi*j/24)
         pts.extend((visor(u,v-width,1.009),visor(u,v+width,1.009)))
     surface("Tapered sky reflection",pts,[(2*i,2*i+2,2*i+3,2*i+1) for i in range(24)],glint,"Helmet")
+def cheek(u,v):
+    r2=u*u+v*v
+    x=.137*u*(1-.045*v)
+    y=cy-.008+.109*v
+    z=cz+.199*math.sqrt(max(.001,1-(x/.207)**2-((y-cy)/.193)**2))
+    return Vector((x,y,z+.018*(1-r2)))
+
+# Radial topology rounds the forehead into the gasket and leaves full cheeks.
+segments, rings=72,20
+points=[cheek(0,0)]
+faces=[]
+for j in range(1,rings+1):
+    for i in range(segments):
+        a=TAU*i/segments
+        points.append(cheek(j/rings*math.cos(a),j/rings*math.sin(a)))
+        k=1+(j-1)*segments+i
+        nxt=1+(j-1)*segments+(i+1)%segments
+        if j==1:
+            faces.append((0,k,nxt))
+        else:
+            faces.append((k-segments,k,nxt,nxt-segments))
+face_mesh=surface("Biscuit cub face",points,faces,fur,"Helmet")
+tones=face_mesh.color_attributes.new(name="Biscuit tint",type="FLOAT_COLOR",domain="POINT")
+base=tuple(linear("edbd85"[i:i+2]) for i in (0,2,4))
+rose=tuple(linear("e49380"[i:i+2]) for i in (0,2,4))
+for vertex in face_mesh.vertices:
+    x,y,z=points[vertex.index]
+    u=x/.137
+    v=(y-cy+.008)/.109
+    flush=.84*math.exp(-((abs(u)-.61)/.15)**2-((v+.17)/.115)**2)
+    tones.data[vertex.index].color=tuple(a+(b-a)*flush for a,b in zip(base,rose))+(1,)
+paint=fur.node_tree.nodes.new("ShaderNodeVertexColor")
+paint.layer_name="Biscuit tint"
+fur.node_tree.links.new(paint.outputs["Color"],fur.node_tree.nodes["Principled BSDF"].inputs["Base Color"])
+def feature(name,u,v,dims,material,lift=.002):
+    x,y,z=cheek(u,v)
+    ell(name,(x,y,z+lift),dims,material,"Helmet")
 for k in (-1,1):
-    # Inlaid amber optics follow the glass rather than sticking out like rivets.
-    center=k*.32
-    points=[visor(center,.43,1.009)]
-    for i in range(24):
-        a=TAU*i/24
-        points.append(visor(center+.037*math.cos(a),.43+.071*math.sin(a),1.009))
-    surface("Amber pilot optic",points,[(0,i+1,(i+1)%24+1) for i in range(24)],gold,"Helmet")
+    feature("Round bear ear",k*.79,.68,(.029,.030,.016),muzzle)
+    feature("Inner ear",k*.79,.69,(.015,.016,.008),blush,.014)
+    feature("Glass eye",k*.38,.14,(.018,.023,.014),eye)
+    feature("Eye catchlight",k*.38-.019,.20,(.0048,.0048,.0035),spark,.015)
+    feature("Tiny glimmer",k*.38+.032,.10,(.0022,.0022,.002),muzzle,.014)
+    for i in range(3):
+        feature("Cheek freckle",k*(.55+.046*i),-.16+.020*(i%2),(.0016,.0017,.0010),muzzle,.0015)
+feature("Soft muzzle",0,-.23,(.043,.027,.020),muzzle)
+feature("Button nose",0,-.12,(.014,.009,.009),eye,.023)
+lip=cheek(0,-.23)
 for k in (-1,1):
-    ell("Comms housing",(k*.192,1.50,-.012),(.035,.069,.061),dark,"Helmet")
-    ell("Enamel earpiece",(k*.214,1.50,-.012),(.020,.051,.046),shell,"Helmet")
-    ell("Hinge pin",(k*.23,1.50,-.012),(.007,.019,.018),gold,"Helmet")
+    pts=[lip+Vector((k*x,y,z)) for x,y,z in
+         [(0,.004,.022),(0,-.001,.022),(.005,-.006,.022),(.010,-.006,.021),(.016,-.002,.020)]]
+    pipe("Smile",pts,.0018,eye,"Helmet")
+for k in (-1,1):
+    ell("Comms housing",(k*.193,1.50,-.012),(.022,.059,.053),dark,"Helmet")
+    ell("Enamel earpiece",(k*.207,1.50,-.012),(.014,.048,.043),shell,"Helmet")
+    ell("Hinge pin",(k*.217,1.50,-.012),(.007,.017,.016),gold,"Helmet")
 # A navigation stripe follows the shell from the brow to the nape.
 def crown(t, x):
     scale = math.sqrt(1-(x/.202)**2)
     return (x,cy+.191*math.cos(t)*scale,cz-.186*math.sin(t)*scale)
-for lo,hi,m in [(-.022,.022,ocean),(.027,.032,gold)]:
+for lo,hi,m in [(-.015,.010,ocean),(.014,.017,gold)]:
     vs=[crown(-.79+i*.066,x) for i in range(43) for x in (lo,hi)]
     surface("Crown stripe",vs,[(2*i,2*i+1,2*i+3,2*i+2) for i in range(42)],m,"Helmet")
 
@@ -307,12 +356,15 @@ for side,k in (("L",1),("R",-1)):
                 cross=.061*math.sin(a)
                 pts.append((x+(cross if axis==0 else 0),y+(cross if axis==1 else 0),z+.066*math.cos(a)))
             pipe("Orrery meridian",pts,.005,gold,bone,closed=True)
-        verts=[(x,y+.017,z),(x,y-.017,z)]
-        for i in range(8):
-            a=TAU*i/8
-            r=.047 if i%2==0 else .012
-            verts.append((x+r*math.cos(a),y,z+r*math.sin(a)))
-        faces=[(pole,2+(i+turn)%8,2+(i+1-turn)%8) for pole,turn in ((0,1),(1,0)) for i in range(8)]
+        # Six facets point out in all directions, so the jewel reads in profile too.
+        verts=[(x+a*.012,y+b*.014,z+c*.014) for a in (-1,1) for b in (-1,1) for c in (-1,1)]
+        faces=[]
+        for ring,tip in [((0,1,3,2),(-.042,0,0)),((4,6,7,5),(.042,0,0)),
+                         ((0,4,5,1),(0,-.047,0)),((2,3,7,6),(0,.047,0)),
+                         ((0,2,6,4),(0,0,-.054)),((1,5,7,3),(0,0,.054))]:
+            top=len(verts)
+            verts.append(tuple(a+b for a,b in zip((x,y,z),tip)))
+            faces.extend((ring[i],ring[(i+1)%4],top) for i in range(4))
         surface("Stellar crystal",verts,faces,light,bone,False)
     limb("Trouser",[(.441,.137,.024,.082,.082),(.474,.135,.016,.088,.085),
         (.60,.128,0,.098,.105),(.717,.124,-.003,.108,.113),(.804,.122,0,.093,.103)],cloth,"Hip",.85)

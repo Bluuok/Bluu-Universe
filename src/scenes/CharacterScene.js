@@ -34,6 +34,8 @@ export class CharacterScene {
     model.position.set(-center.x,-box.min.y-this.pivotHeight,-center.z);
     model.traverse(node=>{
       if(node.isMesh){node.castShadow=true;node.receiveShadow=true;}
+      // A cached primitive bound can reject animated pieces after a camera reversal.
+      if(node.isSkinnedMesh)node.frustumCulled=false;
     });
     this.modelRoot.add(model);
     this.model=model;
