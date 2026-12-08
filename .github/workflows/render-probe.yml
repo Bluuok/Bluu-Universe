@@ -7,7 +7,7 @@ on:
         description: Bounded diagnostic, not full route acceptance
         type: choice
         default: ui-surface
-        options: [ui-surface, arrival, paint-surface, paint-components, studio-framing, opengl]
+        options: [ui-surface, arrival, paint-surface, paint-components, studio-framing, pilot, opengl]
 
 permissions:
   contents: read
