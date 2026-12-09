@@ -81,6 +81,7 @@ export class StudioBuilding {
     this.door = new THREE.Vector3(...layout.door.center);
     this.docking = new THREE.Vector3(...layout.anchors.docking);
     this.makeShell(); this.makeTerrace(); this.makeEntry(); this.makeRightWindow(); this.makeRoofDetails();
+    this.makeWindowWorkbench();
       // Fade only the removable shell and door; the retained terrace keeps its
       // own materials. Clones are owned here and released with the building.
       this.revealMaterials=new Map();const clones=new Map();
@@ -93,6 +94,34 @@ export class StudioBuilding {
   }
 
   async load() { return this; }
+
+  makeWindowWorkbench() {
+    const {frontWindow, walls, floor} = this.layout, m = this.materials;
+    const bench = new THREE.Group();
+    bench.name = 'WindowWorkbench';
+    bench.position.set(frontWindow.center[0], floor.top, walls.front.inner - .57);
+    this.persistentGroup.add(bench);
+    const top = frontWindow.center[1] - frontWindow.height / 2 - floor.top + .12;
+    this.roundedSlab(bench, 2.85, .78, .11, .11, .024, [0, top - .055, 0], m.wood, 'WorkbenchTop');
+    for (const x of [-1.14, 1.14]) {
+      this.box(bench, [.10, top - .11, .60], [x, (top - .11) / 2, 0], m.navy);
+    }
+
+    // The lamp and the ringed planet read in silhouette from the terrace.
+    const lampX = -.94;
+    this.mesh(bench, new THREE.CylinderGeometry(.19,.22,.06,24), m.navy, [lampX,top+.03,0]);
+    this.rod(bench,[lampX,top+.06,0],[lampX,top+.83,0],.032,m.brass);
+    this.rod(bench,[lampX,top+.83,0],[-.56,top+.96,0],.032,m.brass);
+    this.mesh(bench,new THREE.CylinderGeometry(.09,.25,.23,32),m.navy,[-.56,top+.85,0]);
+    this.mesh(bench,new THREE.CylinderGeometry(.228,.228,.012,32),m.lamp,[-.56,top+.731,0]);
+
+    const planetX = .59;
+    this.mesh(bench,new THREE.CylinderGeometry(.23,.28,.09,32),m.dark,[planetX,top+.045,0]);
+    this.rod(bench,[planetX,top+.09,0],[planetX,top+.45,0],.031,m.brass);
+    this.mesh(bench,new THREE.SphereGeometry(.24,32,20),m.roof,[planetX,top+.59,0]);
+    const orbit = this.mesh(bench,new THREE.TorusGeometry(.38,.024,10,56),m.brass,[planetX,top+.59,0]);
+    orbit.rotation.order='ZXY'; orbit.rotation.x=1.14; orbit.rotation.z=.39;
+  }
 
   mesh(parent, geometry, material, position = [0, 0, 0], name = '') {
     const object = new THREE.Mesh(geometry, material);
@@ -357,6 +386,18 @@ export class StudioBuilding {
       planks.setColorAt(i, new THREE.Color().setRGB(0.89 + (i % 5) * 0.019, 0.88 + (i % 4) * 0.025, 0.85 + (i % 3) * 0.03));
     }
     this.terrace.add(planks); this.resources.add(geometry);
+    // Flush guide lights mark the gap in the rail, even when the door is open.
+    const guideGeometry = new RoundedBoxGeometry(.055, .014, .28, 1, .005);
+    const guides = new THREE.InstancedMesh(guideGeometry, m.lamp, 6);
+    guides.name = 'TerraceApproachLights';
+    let guideIndex = 0;
+    for (const x of terrace.entryGap) {
+      for (const fraction of [.25, .55, .85]) {
+        matrix.makeTranslation(x, floor.top + .003, terrace.min[2] + fraction * terraceDepth);
+        guides.setMatrixAt(guideIndex++, matrix);
+      }
+    }
+    this.terrace.add(guides); this.resources.add(guideGeometry);
     const railY = terrace.top + terrace.railHeight;
     for (const x of [terrace.min[0] + 0.15, terrace.max[0] - 0.15]) {
       for (const z of [terrace.min[2] + 0.35, cz, terrace.max[2] - 0.14]) {
@@ -386,6 +427,16 @@ export class StudioBuilding {
     const { door, walls, floor } = this.layout, m = this.materials;
     this.entryFrame = new THREE.Group(); this.entryFrame.name = 'PersistentSharedDoorFrame'; this.persistentGroup.add(this.entryFrame);
     const centerY = floor.top + door.height / 2, faceZ = walls.front.outer + 0.042;
+    // A shallow canopy shades the doorway without covering the studio sign.
+    // It follows the exterior cutaway; the entry frame stays in both views.
+    const canopyY = floor.top + door.height + .30, canopyZ = faceZ + .42;
+    const canopyWidth = door.width + 1.02;
+    this.roundedSlab(this.shellGroup, canopyWidth, 1.02, .12, .19, .025,
+      [door.center[0], canopyY, canopyZ], m.navy, 'PorchCanopy');
+    this.roundedSlab(this.shellGroup, canopyWidth - .04, 1.0, .035, .18, .010,
+      [door.center[0], canopyY - .074, canopyZ], m.brass, 'PorchCanopyFascia');
+    this.box(this.shellGroup, [canopyWidth - .38, .024, .045],
+      [door.center[0], canopyY - .102, canopyZ + .36], m.lamp, .008, 'PorchCanopyLight');
     for (const x of [door.openingMinX - 0.062, door.openingMaxX + 0.062]) {
       this.box(this.entryFrame, [0.13, door.height + 0.13, 0.34], [x, centerY + 0.018, door.center[2]], m.navy, 0.035);
       this.box(this.entryFrame, [0.023, door.height - 0.10, 0.035], [x, centerY, faceZ + 0.013], m.brass, 0.009);
