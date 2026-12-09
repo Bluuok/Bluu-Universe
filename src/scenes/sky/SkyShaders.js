@@ -76,9 +76,52 @@ vec3 nebulaPigment(vec3 n) {
   float rim = exp(-1100.*(y-.062)*(y-.062))*smoothstep(.45,.87,w)*grain;
   return edge*(vec3(.026,.115,.22)*veil*lane + vec3(.34,.19,.056)*rim);
 }
+// A distant inclined spiral, painted in broken arcs around its luminous bulge.
+vec3 spiralLight(vec2 p) {
+  vec2 q = vec2(p.x+.30*p.y, (p.y-.32*p.x)*1.7);
+  float r = length(q);
+  if (r>1.) return vec3(0.);
+  float grain = cloudNoise(q*29.);
+  float angle = atan(q.y,q.x+.00001);
+  float ridge = .5+.5*cos(2.*angle-8.6*log(1.+2.2*r)+.7*grain);
+  float arms = pow(ridge,3.)*(1.-smoothstep(.18,1.,r))*(.25+.75*grain);
+  return mix(vec3(.16,.38,.63),vec3(.92,.57,.23),exp(-4.*r))*arms
+       + vec3(.96,.64,.32)*exp(-9.*r);
+}
+
+vec3 ringedGiant(vec3 sky, vec2 p) {
+  // Rotate into the planet's equatorial frame. The near half of the ring
+  // crosses the lit disc; the far half disappears behind the limb.
+  vec2 q = mat2(.96,-.28,.28,.96)*p;
+  if (abs(q.x)>2.2 || abs(q.y)>1.1) return sky;
+  float r = length(q);
+  if (r<1.) {
+    vec3 normal = vec3(q,sqrt(max(0.,1.-r*r)));
+    float light = max(0.,dot(normal,normalize(vec3(-.65,.55,.48))));
+    float band = .5+.5*sin(q.y*23.+1.3*cloudNoise(normal.xz*6.));
+    vec3 gas = mix(vec3(.18,.25,.38),vec3(.83,.52,.29),band*.68+.12);
+    sky = mix(sky,gas*(.12+.88*light),smoothstep(0.,.022,1.-r));
+  }
+  float ring = length(vec2(q.x,q.y/.23));
+  if (q.y<0. || r>=1.) {
+    float edge = smoothstep(1.24,1.32,ring)*(1.-smoothstep(2.,2.13,ring));
+    float gap = smoothstep(.015,.06,abs(ring-1.74));
+    sky = mix(sky,vec3(.62,.48,.34),edge*gap*(.54+.18*cos(ring*82.)));
+  }
+  return sky;
+}
 void main() {
   vec3 n = normalize(vWorldDirection);
-  gl_FragColor = vec4((sampleEnvironment(n) + nebulaPigment(n)) * intensity, 1.0);
+  vec3 sky = sampleEnvironment(n) + nebulaPigment(n);
+  vec3 centre = normalize(vec3(-.60,.42,-.76));
+  float depth = dot(n,centre);
+  if (depth>.70) {
+    vec3 east = normalize(cross(centre,vec3(0.,1.,0.)));
+    vec2 chart = vec2(dot(n,east), dot(n,cross(east,centre)))/depth;
+    sky += spiralLight((chart-vec2(-.34,.02))/.27);
+    sky = ringedGiant(sky,(chart-vec2(.40,.095))/.070);
+  }
+  gl_FragColor = vec4(sky * intensity, 1.0);
   #include <colorspace_fragment>
 }`;
 
