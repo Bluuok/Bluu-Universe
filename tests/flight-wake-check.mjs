@@ -27,7 +27,11 @@ function run(hz){
   const nearRadius=outerRadius(near),farRadius=outerRadius(far);
   assert.ok(nearRadius<.13 && farRadius>.48 && farRadius<.95,'The wake must open gradually from compact nozzle exits');
   for(let i=1;i<=hz;i++)step(2+i/hz,{thrust:0,braking:true});assert.equal(wake.telemetry.alive,0);
-  for(let i=1;i<=hz;i++)step(3+i/hz);assert.ok(wake.telemetry.alive>0);
+  const versions=()=>Object.values(wake.geometry.attributes).map(attribute=>attribute.version);
+  const idleVersions=versions();
+  for(let i=1;i<=hz;i++)step(3+i/hz,{thrust:0});
+  assert.deepEqual(versions(),idleVersions);
+  for(let i=1;i<=hz;i++)step(4+i/hz);assert.ok(wake.telemetry.alive>0);
   wake.setPresence(0);assert.ok([...wake.alphas].every(a=>a===0));assert.equal(wake.telemetry.alive,0);assert.equal(wake.outlets.length,0);
   wake.setPresence(1);position.set(100,100,100);nozzles.forEach(n=>{n.position.copy(position);n.updateMatrixWorld(true);});wake.update(.06,{position,velocity,thrust:1,nozzles});
   assert.ok(wake.particles.filter(p=>p.age<p.life).every(p=>p.position.distanceTo(position)<2),'No trail bridge after disappearance and teleport');

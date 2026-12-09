@@ -52,6 +52,11 @@ try {
     onError:()=>errors++,
   });
 
+  const buttonSpace={target:{closest:selector=>selector.includes('button')},code:'Space',
+    preventDefault(){assert.fail('Space on a button belongs to the button');}};
+  control.keydown(buttonSpace);
+  assert.equal(control.keys.has('Space'),false);
+
   // Relative movements are consumed only when the canvas is truly locked.
   const initial=control.yaw;
   emit(doc,'mousemove',{movementX:200,movementY:0});

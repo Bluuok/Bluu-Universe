@@ -196,3 +196,7 @@ body.project-reading .brand,body.project-reading nav{opacity:.65}
   .catalog-item,.catalog-item-arrow,.project-siblings button{transition:none}
   .catalog-item:hover .catalog-item-arrow,.catalog-item:focus-visible .catalog-item-arrow{transform:none}
 }
+
+.loading-projects{margin-top:1rem;color:var(--muted);font-size:13px;text-align:center}
+.loading-projects summary{cursor:pointer}
+.loading-projects a{display:inline-block;margin:.75rem .5rem;color:var(--gold)}

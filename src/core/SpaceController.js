@@ -10,7 +10,7 @@ export class SpaceController {
     this.object=object;this.state=state;this.bounds={min:new Vector3(...bounds.min),max:new Vector3(...bounds.max)};this.collision=collision;
     this.keys=new Set();this.velocity=new Vector3();this.direction=new Vector3();this.forward=new Vector3();this.steer=new Vector2();
     this.speed=0;this.yaw=.47;this.pitch=0;this.targetYaw=.47;this.targetPitch=0;this.thrust=0;this.braking=false;this.active=false;
-    this.keydown=e=>{if(e.target.closest?.('input,textarea,select,[contenteditable]')&&e.code!=='Escape')return;if(movementKeys.has(e.code)){e.preventDefault();if(!e.repeat&&state.moving&&this.canMove())this.keys.add(e.code);}};
+    this.keydown=e=>{if(e.target.closest?.('button,a[href],summary,input,textarea,select,[contenteditable]'))return;if(movementKeys.has(e.code)&&state.moving&&this.canMove()){e.preventDefault();if(!e.repeat)this.keys.add(e.code);}};
     this.keyup=e=>this.keys.delete(e.code);
     window.addEventListener('keydown',this.keydown);window.addEventListener('keyup',this.keyup);
     this.blur=()=>this.clear();this.visibility=()=>{if(document.hidden)this.clear();};

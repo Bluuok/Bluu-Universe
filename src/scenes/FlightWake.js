@@ -41,7 +41,7 @@ export class FlightWake {
   setPresence(value){this.material.uniforms.presence.value=THREE.MathUtils.clamp(value,0,1);if(value<=.001)this.clear();}
   update(dt,{thrust=0,braking=false,speed=0,velocity,turn=0,nozzles=[],visible=true,position}){
     if(!visible||this.material.uniforms.presence.value<=.001){this.clear();this.points.visible=false;return;}
-    this.points.visible=true;
+
     if(position){if(this.hasPrevious&&position.distanceToSquared(this.previousPosition)>64)this.clear();this.previousPosition.copy(position);this.hasPrevious=true;}
     const step=THREE.MathUtils.clamp(dt,0,.06),cfg=this.config;
     this.power=THREE.MathUtils.lerp(this.power,braking?0:thrust,1-Math.exp(-(braking?24:thrust>0?11:16)*step));
@@ -70,8 +70,9 @@ export class FlightWake {
     }
     this.emit=nozzles.length?accumulated-births:0;
     this.outlets=outlets.map(o=>o.current);
+    const updateBuffers=births>0 || (this.telemetry?.alive ?? 0)>0;
     let alive=0,gold=0,maxSize=0;
-    for(let i=0;i<this.capacity;i++){
+    for(let i=0;updateBuffers && i<this.capacity;i++){
       const p=this.particles[i];p.age+=step;
       if(braking||thrust<=0)p.age+=Math.min(step,Math.max(0,p.age))*(braking?1.5:.55);
       if(p.age>=p.life){this.alphas[i]=0;this.sizes[i]=0;this.lengths[i]=0;continue;}
@@ -80,10 +81,11 @@ export class FlightWake {
       this.alphas[i]=cfg.opacity*Math.pow(1-progress,1.3)*Math.min(1,p.age/.035);
       alive++;if(i%4===3)gold++;maxSize=Math.max(maxSize,this.sizes[i]);
     }
-    for(const name of ['position','wakeAxis','wakeSize','wakeLength','wakeAlpha'])this.geometry.attributes[name].needsUpdate=true;
+    this.points.visible=alive>0;
+    if(updateBuffers)for(const name of ['position','wakeAxis','wakeSize','wakeLength','wakeAlpha'])this.geometry.attributes[name].needsUpdate=true;
     this.material.uniforms.viewportHeight.value=(globalThis.innerHeight||960)*Math.min(globalThis.devicePixelRatio||1,2);
     this.telemetry={capacity:this.capacity,alive,gold,blue:alive-gold,emissionRate:rate,maxSize,power:this.power,brightness:this.material.uniforms.brightness.value,mode:braking?'brake':thrust>.05?'thrust':speed>.04?'glide':'float',drawCalls:1,blending:'normal-alpha',shape:'projected-tapered-glint'};
   }
-  clear(){for(const p of this.particles)p.age=p.life;this.alphas.fill(0);this.sizes.fill(0);this.lengths.fill(0);this.emit=0;this.power=0;this.hasPrevious=false;this.outlets=[];if(this.telemetry)this.telemetry={...this.telemetry,alive:0,gold:0,blue:0,emissionRate:0,maxSize:0,power:0};for(const name of ['wakeAlpha','wakeSize','wakeLength'])this.geometry.attributes[name].needsUpdate=true;}
+  clear(){if(!this.hasPrevious && !this.outlets.length && !this.power && !this.telemetry?.alive)return;for(const p of this.particles)p.age=p.life;this.alphas.fill(0);this.sizes.fill(0);this.lengths.fill(0);this.emit=0;this.power=0;this.hasPrevious=false;this.outlets=[];if(this.telemetry)this.telemetry={...this.telemetry,alive:0,gold:0,blue:0,emissionRate:0,maxSize:0,power:0};for(const name of ['wakeAlpha','wakeSize','wakeLength'])this.geometry.attributes[name].needsUpdate=true;}
   dispose(){if(this.disposed)return;this.disposed=true;this.points.removeFromParent();this.geometry.dispose();this.material.dispose();}
 }
