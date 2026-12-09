@@ -46,7 +46,9 @@ vec3 sampleEnvironment(vec3 direction) {
     color = mix(color, seamlessSample(polarUV), cap);
   }
   // Preserve source detail but compress far contrast; both sky layers share this map.
-  return mix(vec3(.018,.034,.063),color,.22);
+  // Keep dark voids quiet; let brighter pigment edges retain more separation.
+  float pigmentLuma = dot(color,vec3(.2126,.7152,.0722));
+  return mix(vec3(.018,.034,.063),color,.22+.16*smoothstep(.04,.38,pigmentLuma));
 }`;
 
 export const environmentFragment = /* glsl */`
@@ -85,28 +87,67 @@ vec3 spiralLight(vec2 p) {
   float angle = atan(q.y,q.x+.00001);
   float ridge = .5+.5*cos(2.*angle-8.6*log(1.+2.2*r)+.7*grain);
   float arms = pow(ridge,3.)*(1.-smoothstep(.18,1.,r))*(.25+.75*grain);
+  float filament = smoothstep(.77,.98,ridge)*smoothstep(.30,.85,grain);
+  arms *= .84+.72*filament;
   return mix(vec3(.16,.38,.63),vec3(.92,.57,.23),exp(-4.*r))*arms
        + vec3(.96,.64,.32)*exp(-9.*r);
+}
+
+// An emitting core with swept, widening polar outflows. All distances are
+// measured in the same tangent chart as the neighbouring galaxy and planet.
+vec3 whiteHoleLight(vec2 p) {
+  if (dot(p,p)>1.) return vec3(0.);
+  vec2 q = mat2(.82,-.57,.57,.82)*p;
+  float r = length(q);
+  float core = exp(-1100.*r*r);
+  float corona = exp(-21.*r);
+  float height = abs(q.y);
+  // Each lobe opens from a common throat, then frays into curved brush marks.
+  float bend = .105*q.y*sin(5.6*q.y+.8);
+  float width = .012+height*(.15+.095*height);
+  float across = (q.x-bend)/width;
+  float grain = cloudNoise(vec2(across*2.4,q.y*15.));
+  float filament = across*11.+2.4*sin(q.y*13.+across)+2.8*grain;
+  float ridges = .5+.5*cos(filament);
+  float fibers = ridges*ridges*(.35+.65*grain);
+  float fade = 1.-smoothstep(.28,1.,r);
+  float jet = exp(-1.55*across*across-1.65*height)*(.12+1.65*fibers);
+  // A shallow, uneven shock front curls around the waist of the jet.
+  vec2 waist = vec2(q.x,q.y*3.1);
+  float oval = length(waist);
+  float fleck = cloudNoise(waist*19.);
+  float ridge = oval-.39-.019*sin(atan(waist.y,waist.x+.00001)*3.)-.026*fleck;
+  float nearArc = smoothstep(-.12,.24,-waist.y);
+  float shell = exp(-92.*abs(ridge))*(.13+.87*nearArc)*smoothstep(.18,.75,fleck);
+  return fade*(vec3(3.8,3.65,3.32)*core + vec3(1.05,1.28,1.55)*corona
+    + vec3(.59,.86,1.26)*jet + mix(vec3(.36,.64,.83),vec3(1.36,.89,.39),nearArc)*shell);
 }
 
 vec3 ringedGiant(vec3 sky, vec2 p) {
   // Rotate into the planet's equatorial frame. The near half of the ring
   // crosses the lit disc; the far half disappears behind the limb.
   vec2 q = mat2(.96,-.28,.28,.96)*p;
-  if (abs(q.x)>2.2 || abs(q.y)>1.1) return sky;
   float r = length(q);
+  float limbAA = max(.001,fwidth(r));
+  float ring = length(vec2(q.x,q.y/.23));
+  float ringAA = max(.001,fwidth(ring));
+  float latitudeAA = fwidth(q.y);
+  if (abs(q.x)>2.2 || abs(q.y)>1.1) return sky;
   if (r<1.) {
     vec3 normal = vec3(q,sqrt(max(0.,1.-r*r)));
     float light = max(0.,dot(normal,normalize(vec3(-.65,.55,.48))));
-    float band = .5+.5*sin(q.y*23.+1.3*cloudNoise(normal.xz*6.));
+    float flow = cloudNoise(normal.xz*6.);
+    float latitude = q.y + .055*flow + .017*cloudNoise(normal.xy*17.);
+    float phase = latitude*91.;
+    float band = .5+.38*sin(latitude*23.)+.12*sin(phase)*(1.-smoothstep(.8,3.,latitudeAA*91.));
     vec3 gas = mix(vec3(.18,.25,.38),vec3(.83,.52,.29),band*.68+.12);
-    sky = mix(sky,gas*(.12+.88*light),smoothstep(0.,.022,1.-r));
+    sky = mix(sky,gas*(.12+.88*light),smoothstep(0.,limbAA,1.-r));
   }
-  float ring = length(vec2(q.x,q.y/.23));
   if (q.y<0. || r>=1.) {
-    float edge = smoothstep(1.24,1.32,ring)*(1.-smoothstep(2.,2.13,ring));
-    float gap = smoothstep(.015,.06,abs(ring-1.74));
-    sky = mix(sky,vec3(.62,.48,.34),edge*gap*(.54+.18*cos(ring*82.)));
+    float edge = smoothstep(1.24-ringAA,1.27+ringAA,ring)*(1.-smoothstep(2.05-ringAA,2.1+ringAA,ring));
+    float gap = smoothstep(.025-ringAA,.05+ringAA,abs(ring-1.74));
+    float fineBands = cos(ring*82.)*(1.-smoothstep(.8,3.,ringAA*82.));
+    sky = mix(sky,vec3(.62,.48,.34),edge*gap*(.58+.18*fineBands));
   }
   return sky;
 }
@@ -119,6 +160,7 @@ void main() {
     vec3 east = normalize(cross(centre,vec3(0.,1.,0.)));
     vec2 chart = vec2(dot(n,east), dot(n,cross(east,centre)))/depth;
     sky += spiralLight((chart-vec2(-.34,.02))/.27);
+    sky += whiteHoleLight((chart-vec2(-.11,.26))/.31);
     sky = ringedGiant(sky,(chart-vec2(.40,.095))/.070);
   }
   gl_FragColor = vec4(sky * intensity, 1.0);

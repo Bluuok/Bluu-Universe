@@ -58,7 +58,7 @@ void main() {
   float ends = 1.-smoothstep(.7,1.,abs(p.x));
   float alpha = coverage * (.58+vSeed.y*.24) * (.83+ends*.17);
   if(alpha<.008) discard;
-  vec3 color = mix(sampleEnvironment(vPaintDirection)*intensity,vStrokeColor,.7);
+  vec3 color = mix(sampleEnvironment(vPaintDirection)*intensity,vStrokeColor,.45);
   gl_FragColor = vec4(color*(.96+vSeed.x*.08+ridge),alpha);
   #include <colorspace_fragment>
 }`;
