@@ -9,8 +9,9 @@ function run(hz){
  function step(time,options={}){position.set(0,0,-12*time);nozzles.forEach((n,i)=>{n.position.copy(position);n.position.x=i*.36-.18;n.updateMatrixWorld(true);});wake.update(1/hz,{position,velocity,speed:12,thrust:1,nozzles,...options});}
  try{
   for(let i=1;i<=2*hz;i++)step(i/hz);
-  // Denser/larger candidate; retain the original one-second brake and spatial bounds.
-  assert.ok(wake.telemetry.alive>=190&&wake.telemetry.alive<=300,'Full thrust must produce a clearly populated, bounded wake');assert.ok(wake.telemetry.maxSize>=.07&&wake.telemetry.maxSize<=.106);assert.equal(scene.children.filter(o=>o.isPoints).length,1);
+  assert.ok(wake.telemetry.alive>=350&&wake.telemetry.alive<=425,'Both engines sustain a dense wake at full thrust');
+  assert.ok(wake.telemetry.blue>0&&wake.telemetry.gold>0);
+  assert.ok(wake.telemetry.maxSize>=.07&&wake.telemetry.maxSize<=.106);assert.equal(scene.children.filter(o=>o.isPoints).length,1);
   assert.ok([...wake.alphas].every(a=>Number.isFinite(a)&&a>=0&&a<=.95));
   const particles=wake.particles.filter(p=>p.age<p.life),distances=particles.map(p=>p.position.distanceTo(position));assert.ok(Math.max(...distances)<8);
   const active=particles.length;
