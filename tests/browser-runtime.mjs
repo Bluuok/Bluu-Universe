@@ -78,22 +78,15 @@ export async function saveDesktopFrame(page, file, { settle = false, finishGPU =
     } finally { clearTimeout(deadline); }
   }
   const { execFile } = await import('node:child_process'), { promisify } = await import('node:util');
-  const stillGrab=process.env.REMOTE_RENDER_CHECK==='pilot';
-  if(stillGrab){
-    await promisify(execFile)('python', ['-c',
-      'from PIL import ImageGrab; import os, sys; ImageGrab.grab(xdisplay=os.environ["DISPLAY"]).save(sys.argv[1])',
-      file], { timeout: 10000 });
-  }else{
-    await promisify(execFile)('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y',
-      '-f', 'x11grab', '-video_size', '1600x1100', '-framerate', '1', '-i', process.env.DISPLAY,
-      '-frames:v', '1', '-threads', '1', '-update', '1', file], { timeout: 10000 });
-  }
+  await promisify(execFile)('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y',
+    '-f', 'x11grab', '-video_size', '1600x1100', '-framerate', '1', '-i', process.env.DISPLAY,
+    '-frames:v', '1', '-threads', '1', '-update', '1', file], { timeout: 10000 });
   const { readFile } = await import('node:fs/promises'), bytes = await readFile(file);
   if (bytes.subarray(0, 8).toString('hex') !== '89504e470d0a1a0a') throw new Error('Remote frame is not a PNG');
   const width = bytes.readUInt32BE(16), height = bytes.readUInt32BE(20);
   if (width !== 1600 || height !== 1100) throw new Error(`Unexpected desktop frame: ${width}x${height}`);
   const window = await page.evaluate(() => ({ x: screenX, y: screenY, outerWidth, outerHeight,
     innerWidth, innerHeight, screenWidth: screen.width, screenHeight: screen.height, focused: document.hasFocus() }));
-  return { method: stillGrab?'Pillow XCB whole remote desktop':'FFmpeg x11grab whole remote desktop', width, height, viewport: page.viewportSize(), window,
+  return { method: 'FFmpeg x11grab whole remote desktop', width, height, viewport: page.viewportSize(), window,
     settleRequested: settle, presentation, paintFrames, gpuCompletion };
 }

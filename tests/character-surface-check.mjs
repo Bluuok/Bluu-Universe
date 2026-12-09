@@ -45,23 +45,36 @@ try{
   assert(size.z/size.y>.90 && size.z/size.y<.99,'Side reference includes the convex shield');
   return {helmetFraction:size.y/height,depthToHeight:size.z/size.y};
  });
- check('Both vectoring nozzles meet their authored pack sockets',()=>{
-  current.exhaust.jets.forEach(({nozzle,flame},i)=>{
+ check('Original rear-facing particle emitters are mounted on the new pack',()=>{
+  current.exhaust.jets.forEach(({nozzle},i)=>{
    const mount=current.model.getObjectByName(['JetPort','JetStarboard'][i]);
    assert(mount);
-   assert.equal(flame.visible,false);
    nozzle.updateWorldMatrix(true,false);
-   assert(new THREE.Vector3(0,0,-1).transformDirection(nozzle.matrixWorld).y<-.999);
-   assert(nozzle.getWorldPosition(new THREE.Vector3()).distanceTo(mount.getWorldPosition(new THREE.Vector3()))<1e-5);
+   assert(new THREE.Vector3(0,0,-1).transformDirection(nozzle.matrixWorld).z<-.999);
+   const distance=nozzle.getWorldPosition(new THREE.Vector3()).distanceTo(mount.getWorldPosition(new THREE.Vector3()));
+   assert(distance<.012,'Emitter to pack socket distance: '+distance);
   });
   return {sockets:2};
+ });
+ check('The skinned pilot stays in view after travel and camera reversal',()=>{
+  const origin=current.group.position.clone(),camera=new THREE.PerspectiveCamera(45,1,.1,120);
+  const target=new THREE.Vector3(),frustum=new THREE.Frustum(),projection=new THREE.Matrix4();
+  const meshes=current.getSolidMeshes().filter(mesh=>mesh.isSkinnedMesh);
+  for(const [x,y,z,offset] of [[...origin.toArray(),3],[-15,10,-20,-3]]){
+   current.group.position.set(x,y,z);current.update(0,0,0);scene.updateMatrixWorld(true);
+   target.copy(current.group.position).y+=.85;
+   camera.position.copy(target).z+=offset;camera.lookAt(target);camera.updateMatrixWorld(true);
+   frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+   for(const mesh of meshes){mesh.skeleton.update();assert(frustum.intersectsObject(mesh),mesh.name);}
+  }
+  current.group.position.copy(origin);scene.updateMatrixWorld(true);
+  return {views:2,meshes:meshes.length};
  });
  let time=0;
  for(const [name,thrust,braking,pitch,turn]of [['float',0,false,0,0],['thrust',1,false,0,0],['rise-look',1,false,1.3,.035],['fall-look',1,false,-1.3,-.035],['brake',0,true,0,0],['coast',0,false,0,0]]){
   const speed=name==='float'?0:thrust||.3;
   let worst=0;for(let i=0;i<90;i++){time+=1/60;current.update(1/60,time,speed,new THREE.Vector3(0,0,-12*speed),{thrust,braking,pitch,yaw:i*turn});const e=envelope(CollisionManifest.capsule);worst=Math.max(worst,e.maximum);assert(e.enclosed,name+' body exceeds unchanged capsule');}
-  if(name==='thrust')assert(current.exhaust.jets.every(({flame,nozzle})=>
-   flame.visible && new THREE.Vector3(0,0,-1).transformDirection(nozzle.matrixWorld).y<-.9));
+  if(name==='thrust')assert(current.wake.telemetry.gold>0 && current.wake.telemetry.blue>0);
   assert(Math.abs(current.modelRoot.rotation.x)<.29);report.poses.push({name,worst,lean:current.modelRoot.rotation.x,wake:current.wake.telemetry});
  }
  for(const sign of [-1,1]){

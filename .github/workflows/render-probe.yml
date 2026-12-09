@@ -7,7 +7,7 @@ on:
         description: Bounded diagnostic, not full route acceptance
         type: choice
         default: ui-surface
-        options: [ui-surface, arrival, paint-surface, paint-components, studio-framing, pilot, opengl]
+        options: [ui-surface, arrival, paint-surface, paint-components, studio-framing, opengl]
 
 permissions:
   contents: read
@@ -42,15 +42,7 @@ jobs:
         run: node tests/paint-components-cpu.mjs
       - run: npm run build
       - run: npx playwright install --with-deps chromium
-      - name: Install X11 still-frame capture for the pilot
-        if: inputs.check == 'pilot'
-        run: |
-          python3 -m venv "$RUNNER_TEMP/pilot-capture"
-          "$RUNNER_TEMP/pilot-capture/bin/pip" install --only-binary=:all: Pillow==11.3.0
-          "$RUNNER_TEMP/pilot-capture/bin/python" -c 'from PIL import features; assert features.check_feature("xcb")'
-          echo "$RUNNER_TEMP/pilot-capture/bin" >> "$GITHUB_PATH"
       - run: sudo apt-get update && sudo apt-get install -y ffmpeg libgl1-mesa-dri
-        if: inputs.check != 'pilot'
       - name: Bounded full-quality environment check
         timeout-minutes: ${{ (inputs.check == 'paint-surface' || inputs.check == 'paint-components' || inputs.check == 'studio-framing') && 12 || 5 }}
         run: xvfb-run -a -s "-screen 0 1600x1100x24" node tests/remote-render-probe.mjs

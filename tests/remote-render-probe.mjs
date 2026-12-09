@@ -14,7 +14,7 @@ assert.equal(process.platform, 'linux');
 assert.equal(process.env.GITHUB_ACTIONS, 'true');
 assert.equal(process.env.LIBGL_ALWAYS_SOFTWARE, 'true');
 const check = process.env.REMOTE_RENDER_CHECK || 'opengl';
-assert(['opengl', 'ui-surface', 'arrival', 'paint-surface', 'paint-components', 'studio-framing', 'pilot'].includes(check));
+assert(['opengl', 'ui-surface', 'arrival', 'paint-surface', 'paint-components', 'studio-framing'].includes(check));
 const paintCheck=['paint-surface','paint-components'].includes(check),components=check==='paint-components';
 const studioCheck=check==='studio-framing',studioSourceFile='src/config/ViewFraming.js';
 const paintBaselineRef='e326bc410bb369380a3717530819747f6ee93cda';
@@ -78,27 +78,7 @@ try {
   const frame = async (name, options) => { const file = `${root}/${name}.png`, before = await observe();
     report.captures.push({ file, before, capture: await saveDesktopFrame(page, file,
       { ...((paintCheck||studioCheck) ? { completionTimeout: 120000 } : {}), ...options }), after: await observe() }); };
-  if(check==='pilot'){
-    await page.locator('#loading').waitFor({state:'hidden',timeout:30000});
-    await frame('porch',{settle:true,finishGPU:true});
-    const p=[-15,10,-20],target=[p[0],p[1]+.84,p[2]];
-    assert(await page.evaluate(position=>starhaven.inspect.placeFlightFixture({position,yaw:0}),p));
-    for(const [name,delta] of [['portrait',[1.25,.35,-3.05]],['backpack',[-1.18,.32,3.15]]]){
-      const position=target.map((v,i)=>v+delta[i]);
-      assert(await page.evaluate(view=>starhaven.inspect.framePosition(view),{position,target,duration:.01}));
-      await page.waitForFunction(()=>!starhaven.cameraProgress.transition);
-      await frame(name,{settle:true,finishGPU:true});
-    }
-    await page.keyboard.down('w');
-    try {
-      await page.waitForFunction(()=>starhaven.flight.exhaust?.power>.25,null,{timeout:45000});
-      await frame('thrust',{settle:true,finishGPU:true});
-    } finally {
-      await page.keyboard.up('w');
-    }
-    assert.deepEqual(report.errors,[]);
-    assert.deepEqual(report.requestFailures,[]);
-  } else if(studioCheck){
+  if(studioCheck){
     report.debugPoseUsed=true;report.gameplayAttempted=false;report.cameraOverrideUsed=false;
     report.viewSource='Measured wall contact positions plus a front glazing pose; actual CameraDirector follow and full scene avoidance, no framePosition override';
     report.variants=[];

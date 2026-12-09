@@ -1,6 +1,7 @@
 {
   "url": "/assets/character/astronaut.glb",
   "title": "Starhaven EVA pilot",
+  "source": "Original Blender model based on the supplied orthographic design",
   "height": 1.7,
   "rotation": [
     0,
@@ -8,5 +9,56 @@
     0
   ],
   "provisional": false,
-  "sha256": "5944eb2f4935297ce418707896c34304deecdac85438640dfdd5eb17b44c3a56"
+  "sha256": "eafca348f5a707bec5dca7d082d3a948c76779a51d9e9ff22dd643fdd5230d12",
+  "backpack": {
+    "nozzles": {
+      "spacing": 0.088,
+      "height": -0.585,
+      "depth": -0.211
+    }
+  },
+  "materialMap": {
+    "Warm ivory PVC": {
+      "color": "#f1e7d9",
+      "metalness": 0,
+      "roughness": 0.3700000047683716,
+      "envMapIntensity": 1
+    },
+    "Midnight optical shield": {
+      "color": "#111831",
+      "metalness": 0.18000000715255737,
+      "roughness": 0.1550000011920929,
+      "envMapIntensity": 1
+    },
+    "Recessed gasket": {
+      "color": "#292c38",
+      "metalness": 0,
+      "roughness": 0.5600000023841858,
+      "envMapIntensity": 1
+    },
+    "Enamel seam": {
+      "color": "#bbaf9e",
+      "metalness": 0,
+      "roughness": 0.550000011920929,
+      "envMapIntensity": 1
+    },
+    "Deep space slate": {
+      "color": "#48506a",
+      "metalness": 0,
+      "roughness": 0.5199999809265137,
+      "envMapIntensity": 1
+    },
+    "Marigold insert": {
+      "color": "#ffaf22",
+      "metalness": 0,
+      "roughness": 0.33000001311302185,
+      "envMapIntensity": 1
+    },
+    "Brushed outlet alloy": {
+      "color": "#9698a0",
+      "metalness": 0.5299999713897705,
+      "roughness": 0.36000001430511475,
+      "envMapIntensity": 1
+    }
+  }
 }

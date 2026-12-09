@@ -1,9 +1,24 @@
-// Joint names and the breathing loop are authored in the Blender flight suit.
+// Asset-specific bindings; the original walking clip is intentionally unmapped.
 export const AnimationMap = {
-  idle:'Starhaven_Float', float:'Starhaven_Float', move:'Starhaven_Float', speed:1,
-  bones:{
-    head:'Helmet', chest:'Suit', leftArm:'ArmL', rightArm:'ArmR',
-    leftForearm:'ElbowL', rightForearm:'ElbowR', leftLeg:'HipL', rightLeg:'HipR',
-    leftShin:'KneeL', rightShin:'KneeR', leftFoot:'BootL', rightFoot:'BootR'
+  "idle": "Starhaven_Float",
+  "float": "Starhaven_Float",
+  "move": "Starhaven_Float",
+  "wave": null,
+  "generatedClipUrl": "/assets/character/float.animation.json",
+  "rootMotion": false,
+  "speed": 1,
+  "bones": {
+    "head": "kopf_04",
+    "chest": "brust_03",
+    "leftArm": "schulterL_00",
+    "rightArm": "schulterR_010",
+    "leftForearm": "unterarmL_05",
+    "rightForearm": "unterarmR_011",
+    "leftLeg": "oberschenkelL_016",
+    "rightLeg": "oberschenkelR_019",
+    "leftShin": "unterschenkelL_017",
+    "rightShin": "unterschenkelR_020",
+    "leftFoot": "fussL_018",
+    "rightFoot": "fussR_021"
   }
 };
