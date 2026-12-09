@@ -52,8 +52,33 @@ vec3 sampleEnvironment(vec3 direction) {
 export const environmentFragment = /* glsl */`
 ${environmentSampling}
 varying vec3 vWorldDirection;
+
+// A patch on the sky sphere above the vortex. Tangent coordinates keep the
+// filaments continuous across the panorama seam and fixed as the pilot turns.
+float cloudNoise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f*f*(3.0-2.0*f);
+  vec4 cell = dot(i, vec2(1.,57.)) + vec4(0.,1.,57.,58.);
+  vec4 h = fract(sin(cell)*43758.5453);
+  return mix(mix(h.x,h.y,f.x),mix(h.z,h.w,f.x),f.y);
+}
+vec3 nebulaPigment(vec3 n) {
+  vec3 centre = normalize(vec3(-.60,.42,-.76));
+  if (dot(n,centre)<.66) return vec3(0.);
+  vec3 east = normalize(cross(centre,vec3(0.,1.,0.)));
+  vec2 p = vec2(dot(n,east),dot(n,cross(east,centre)));
+  float edge = 1.0-smoothstep(.45,.73,length(p*vec2(1.,1.6)));
+  float w = cloudNoise(p*8.0)+.36*cloudNoise(p*21.0);
+  float y = p.y-.16*sin(p.x*5.5)-.15*(w-.65);
+  float grain = cloudNoise(vec2(p.x*23.,y*84.)+w);
+  float veil = exp(-50.*y*y)*(.18+.82*grain);
+  float lane = smoothstep(.009,.062,abs(y+.025));
+  float rim = exp(-1100.*(y-.062)*(y-.062))*smoothstep(.45,.87,w)*grain;
+  return edge*(vec3(.026,.115,.22)*veil*lane + vec3(.34,.19,.056)*rim);
+}
 void main() {
-  gl_FragColor = vec4(sampleEnvironment(vWorldDirection) * intensity, 1.0);
+  vec3 n = normalize(vWorldDirection);
+  gl_FragColor = vec4((sampleEnvironment(n) + nebulaPigment(n)) * intensity, 1.0);
   #include <colorspace_fragment>
 }`;
 
