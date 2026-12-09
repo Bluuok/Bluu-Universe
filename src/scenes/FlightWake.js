@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import {FlightEffects} from '../config/FlightEffects.js';
 
+const coneSlope = Math.tan(THREE.MathUtils.degToRad(26));
+
 // A bounded world-space wake, with one draw call and no particle textures.
 // Projecting the aft axis makes a glint shorten naturally when viewed end-on.
 export class FlightWake {
@@ -33,7 +35,7 @@ export class FlightWake {
           #include <colorspace_fragment>
         }`});
     this.points=new THREE.Points(this.geometry,this.material);this.points.name='BlueGoldFlightWake';this.points.frustumCulled=false;scene.add(this.points);
-    this.emit=0;this.cursor=0;this.power=0;this.direction=new THREE.Vector3();this.origin=new THREE.Vector3();this.outletBasis=new THREE.Matrix3();
+    this.emit=0;this.cursor=0;this.power=0;this.origin=new THREE.Vector3();this.outletBasis=new THREE.Matrix3();
     this.previousPosition=new THREE.Vector3();this.hasPrevious=false;this.outlets=[];
   }
   setPresence(value){this.material.uniforms.presence.value=THREE.MathUtils.clamp(value,0,1);if(value<=.001)this.clear();}
@@ -59,9 +61,10 @@ export class FlightWake {
       p.position.lerpVectors(outlets[j].previous,outlets[j].current,fraction);
       this.origin.set((Math.random()-.5)*.034,(Math.random()-.5)*.034,0).applyMatrix3(this.outletBasis.setFromMatrix4(nozzle.matrixWorld));
       p.position.add(this.origin);
-      p.axis.set(0,0,-1).transformDirection(nozzle.matrixWorld);
-      this.direction.set((Math.random()-.5)*.16,(Math.random()-.5)*.14,-1).transformDirection(nozzle.matrixWorld);
-      p.velocity.copy(this.direction).multiplyScalar(2.1+this.power*1.0);if(velocity)p.velocity.addScaledVector(velocity,cfg.carry);
+      // Sampling radius uniformly keeps a bright core with a softer outer cone.
+      const radius=Math.random()*coneSlope,angle=Math.random()*Math.PI*2;
+      p.axis.set(radius*Math.cos(angle),radius*Math.sin(angle),-1).transformDirection(nozzle.matrixWorld);
+      p.velocity.copy(p.axis).multiplyScalar(2.1+this.power*1.0);if(velocity)p.velocity.addScaledVector(velocity,cfg.carry);
       // Existing particles advance a full frame; newborns advance only since birth.
       p.position.addScaledVector(p.velocity,age-step);
     }

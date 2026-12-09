@@ -15,6 +15,17 @@ function run(hz){
   assert.ok([...wake.alphas].every(a=>Number.isFinite(a)&&a>=0&&a<=.95));
   const particles=wake.particles.filter(p=>p.age<p.life),distances=particles.map(p=>p.position.distanceTo(position));assert.ok(Math.max(...distances)<8);
   const active=particles.length;
+  // Measure the fan in flight, relative to the center of each particle's own nozzle.
+  const near=[],far=[];
+  wake.particles.forEach((p,i)=>{
+   if(p.age>=p.life)return;
+   const radius=Math.hypot(p.position.x-nozzles[i%2].position.x,p.position.y);
+   if(p.age<.09)near.push(radius);
+   if(p.age>.40&&p.age<.65)far.push(radius);
+  });
+  const outerRadius=samples=>samples.sort((a,b)=>a-b)[Math.floor(samples.length*.90)];
+  const nearRadius=outerRadius(near),farRadius=outerRadius(far);
+  assert.ok(nearRadius<.13 && farRadius>.48 && farRadius<.95,'The wake must open gradually from compact nozzle exits');
   for(let i=1;i<=hz;i++)step(2+i/hz,{thrust:0,braking:true});assert.equal(wake.telemetry.alive,0);
   for(let i=1;i<=hz;i++)step(3+i/hz);assert.ok(wake.telemetry.alive>0);
   wake.setPresence(0);assert.ok([...wake.alphas].every(a=>a===0));assert.equal(wake.telemetry.alive,0);assert.equal(wake.outlets.length,0);
@@ -22,7 +33,7 @@ function run(hz){
   assert.ok(wake.particles.filter(p=>p.age<p.life).every(p=>p.position.distanceTo(position)<2),'No trail bridge after disappearance and teleport');
   wake.update(.01,{visible:false});assert.equal(wake.points.visible,false);assert.equal(wake.telemetry.alive,0);
   wake.dispose();wake.dispose();assert.equal(scene.children.filter(o=>o.isPoints).length,0);
-  return {hz,active,maxDistance:Math.max(...distances),status:'passed'};
+  return {hz,active,nearRadius,farRadius,maxDistance:Math.max(...distances),status:'passed'};
  }finally{Math.random=originalRandom;wake.dispose();}
 }
 for(const hz of [30,60,120])results.push(run(hz));
