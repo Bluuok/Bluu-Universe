@@ -1,194 +1,64 @@
 {
   "url": "/assets/character/astronaut.glb",
+  "title": "Starhaven EVA pilot",
+  "source": "Original Blender model based on the supplied orthographic design",
   "height": 1.7,
   "rotation": [
     0,
     0,
     0
   ],
-  "source": "https://sketchfab.com/3d-models/cute-astronaut-816bd786fe8b4559a009de6a95582003",
-  "author": "haefu",
-  "title": "Cute Astronaut",
-  "license": "CC-BY-4.0",
-  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
-  "materializedAt": "2026-10-06",
   "provisional": false,
-  "status": "Confirmed requested haefu asset is available locally. Integrated visual acceptance is still pending.",
-  "bytes": 1198772,
-  "sha256": "0fc948127a889f64ed4659f74d084d998eb68acb92d7a892965a03edbea2905d",
-  "format": "glTF 2.0 binary",
-  "triangles": 5736,
-  "vertices": 11830,
-  "provenance": {
-    "acquisition": "User-uploaded native ChatGPT Library file, materialized with the official Library transfer helper.",
-    "libraryFileId": "libfile_ca7dbdbdf5b88191b255365cebe433be",
-    "fileId": "file_00000000ac1c81fbb69f66c374ba57dd",
-    "version": 0,
-    "localOriginal": "incoming/cute_astronaut.glb",
-    "scope": "User authorized public GitHub publication of this project on 2026-10-14. Source CC BY 4.0 attribution remains applicable; this is not a blanket license grant over third-party assets.",
-    "preserved": "GLB copied byte-for-byte; original embedded PNG, geometry, skeleton, author animation and asset.extras attribution retained."
-  },
-  "textures": [
-    {
-      "kind": "embedded baseColor PNG",
-      "material": "Astronaut",
-      "width": 2048,
-      "height": 2048,
-      "bytes": 30563,
-      "preserved": true
-    }
-  ],
-  "skeleton": {
-    "sharedBones": 54,
-    "skinnedMeshes": 2,
-    "armature": "Armature_Astronaut",
-    "head": "kopf_04",
-    "chest": "brust_03",
-    "arms": [
-      "schulterL_00",
-      "unterarmL_05",
-      "schulterR_010",
-      "unterarmR_011"
-    ],
-    "legs": [
-      "oberschenkelL_016",
-      "unterschenkelL_017",
-      "fussL_018",
-      "oberschenkelR_019",
-      "unterschenkelR_020",
-      "fussR_021"
-    ],
-    "runtimeNameNote": "Three GLTFLoader removes dots and spaces from runtime node names. All animation bindings use actual runtime names."
-  },
-  "meshGroups": {
-    "body": "Object_9",
-    "visor": "Object_10"
-  },
-  "originalRestBounds": {
-    "width": 0.3017751658527509,
-    "height": 0.4372470474881673,
-    "depth": 0.31820671871035205
-  },
-  "orientation": {
-    "up": "+Y",
-    "front": "+Z",
-    "evidence": "Actual skinned visor bounds center z=0.086932 versus body center z=-0.011674; no corrective model rotation required."
-  },
-  "adaptation": {
-    "nodeScale": {},
-    "nodeRotation": {},
-    "note": "Original haefu proportions, GLB bytes and embedded texture retained. Runtime adapter contracts 11 rear backpack outline vertices (max 0.024 world units), preserves topology/UV/skin bindings, and softens 256 seam normals within a 60-degree crease limit. No head enlargement or leg compression. Reworked opaque nozzles remain separate from source geometry."
-  },
-  "animationMap": {
-    "idle": "Starhaven_Float",
-    "float": "Starhaven_Float",
-    "move": "Starhaven_Float",
-    "wave": null,
-    "generatedClipUrl": "/assets/character/float.animation.json",
-    "rootMotion": false,
-    "speed": 1,
-    "bones": {
-      "head": "kopf_04",
-      "chest": "brust_03",
-      "leftArm": "schulterL_00",
-      "rightArm": "schulterR_010",
-      "leftForearm": "unterarmL_05",
-      "rightForearm": "unterarmR_011",
-      "leftLeg": "oberschenkelL_016",
-      "rightLeg": "oberschenkelR_019",
-      "leftShin": "unterschenkelL_017",
-      "rightShin": "unterschenkelR_020",
-      "leftFoot": "fussL_018",
-      "rightFoot": "fussR_021"
-    }
-  },
-  "animations": [
-    {
-      "name": "Armature Astronaut|Armature AstronautAction",
-      "duration": 10.416666984558105,
-      "tracks": 75,
-      "source": "embedded author animation",
-      "usage": "Walk source retained but never mapped to idle or flight."
-    },
-    {
-      "name": "Starhaven_Float",
-      "duration": 4.8,
-      "tracks": 4,
-      "source": "Local external animation adapter, float.animation.json",
-      "usage": "Quiet shoulder and forearm loop from the original bind pose. No root-motion, scale or leg tracks."
-    }
-  ],
-  "materialMap": {
-    "Astronaut": {
-      "color": "#f3eee4",
-      "roughness": 0.58,
-      "metalness": 0.02,
-      "envMapIntensity": 0.45,
-      "clearcoat": 0.18,
-      "clearcoatRoughness": 0.45,
-      "preserveBaseColorMap": true,
-      "albedoLift": 0.68,
-      "albedoTarget": "#f4eee1",
-      "specularIntensity": 0.45,
-      "emissive": "#d8d6cc",
-      "emissiveIntensity": 0.09
-    },
-    "visier": {
-      "color": "#123b5d",
-      "roughness": 0.38,
-      "metalness": 0.05,
-      "envMapIntensity": 0.3,
-      "clearcoat": 0.28,
-      "clearcoatRoughness": 0.33,
-      "specularIntensity": 0.4,
-      "emissive": "#123f66",
-      "emissiveIntensity": 0.17
-    }
-  },
-  "validation": {
-    "threeRevision": "161",
-    "gltfLoaderStaticParsePassed": true,
-    "glbMagicVerified": true,
-    "embeddedTextureRetained": true,
-    "materialNames": [
-      "Astronaut",
-      "visier"
-    ],
-    "runtimeMeshNames": [
-      "Object_9",
-      "Object_10"
-    ],
-    "generatedClipFormat": "THREE.AnimationClip.toJSON",
-    "generatedClipBoneNames": [
-      "schulterL_00.quaternion",
-      "schulterR_010.quaternion",
-      "unterarmL_05.quaternion",
-      "unterarmR_011.quaternion"
-    ],
-    "visualAcceptance": "Integrated page iterated with real input plus separately labelled art camera diagnostics; overall visual acceptance remains open. Per-build results are recorded locally in tests/v19-review.json."
-  },
-  "smoothNormals": true,
-  "surface": {
-    "normalSeams": {
-      "tolerance": 0.0001,
-      "creaseAngle": 60
-    },
-    "backpackBevel": {
-      "bone": "brust_03",
-      "radius": 0.065,
-      "rearFaceZ": -0.3,
-      "yRange": [
-        -0.18,
-        0.52
-      ],
-      "minWeight": 0.49
-    }
-  },
+  "sha256": "eafca348f5a707bec5dca7d082d3a948c76779a51d9e9ff22dd643fdd5230d12",
   "backpack": {
     "nozzles": {
-      "spacing": 0.18,
-      "height": 0.08,
-      "depth": -0.6
+      "spacing": 0.088,
+      "height": -0.585,
+      "depth": -0.211
+    }
+  },
+  "materialMap": {
+    "Warm ivory PVC": {
+      "color": "#f1e7d9",
+      "metalness": 0,
+      "roughness": 0.3700000047683716,
+      "envMapIntensity": 1
+    },
+    "Midnight optical shield": {
+      "color": "#111831",
+      "metalness": 0.18000000715255737,
+      "roughness": 0.1550000011920929,
+      "envMapIntensity": 1
+    },
+    "Recessed gasket": {
+      "color": "#292c38",
+      "metalness": 0,
+      "roughness": 0.5600000023841858,
+      "envMapIntensity": 1
+    },
+    "Enamel seam": {
+      "color": "#bbaf9e",
+      "metalness": 0,
+      "roughness": 0.550000011920929,
+      "envMapIntensity": 1
+    },
+    "Deep space slate": {
+      "color": "#48506a",
+      "metalness": 0,
+      "roughness": 0.5199999809265137,
+      "envMapIntensity": 1
+    },
+    "Marigold insert": {
+      "color": "#ffaf22",
+      "metalness": 0,
+      "roughness": 0.33000001311302185,
+      "envMapIntensity": 1
+    },
+    "Brushed outlet alloy": {
+      "color": "#9698a0",
+      "metalness": 0.5299999713897705,
+      "roughness": 0.36000001430511475,
+      "envMapIntensity": 1
     }
   }
 }
