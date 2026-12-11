@@ -14,6 +14,7 @@
 /tests/*
 !/tests/*.mjs
 !/tests/*.js
+!/tests/hand-photo-check.py
 **/node_modules/
 **/.env*
 **/*.log

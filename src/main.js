@@ -18,6 +18,7 @@ import {CharacterScene} from './scenes/CharacterScene.js';
 import {ProjectBook} from './core/ProjectBook.js';
 import {buildPortfolioCatalog,getProjectNeighbours} from './core/PortfolioNavigation.js';
 import {RoomPassage} from './core/RoomPassage.js';
+import {openLetter} from './vision/LetterBoard.js';
 
 const $=id=>document.getElementById(id);
 const scene=new THREE.Scene();scene.background=new THREE.Color('#091c36');
@@ -162,13 +163,30 @@ function updateLabels(){
     btn.style.left=x+'px';btn.style.top=y+'px';positioned.push({x,y,width,height});
   }
 }
+const letterJourney = new URLSearchParams(location.search).get('scene')==='letter';
+let letterArmed=true, letterOpen=false;
 function updateFlightGuide(){
  const guide=$('flight-guide'),active=state.moving&&director.exploring;guide.hidden=!active;$('flight-reticle').hidden=!active;
+ if(letterJourney && state.value===STATES.SPACE){
+   const distance=character.group.position.distanceTo(space.planet.group.position);
+   if(distance>space.planet.config.radius+5)letterArmed=true;
+   if(letterArmed && distance<space.planet.config.radius+2.5 && !director.transition && $('catalog').hidden && !document.hidden){
+     letterArmed=false;
+     pauseFlight(true);
+     openLetter(()=>{letterOpen=false;controller.clear();$('world').focus({preventScroll:true});});
+     letterOpen=true;
+   }
+ }
  if(!active)return;const route=space.exploration,point=route.target,delta=new THREE.Vector3(...point.position).sub(character.group.position);
+ if(letterJourney)delta.copy(space.planet.group.position).sub(character.group.position);
  const heading=Math.atan2(-delta.x,-delta.z),diff=THREE.MathUtils.euclideanModulo(heading-controller.yaw+Math.PI,Math.PI*2)-Math.PI;
  const arrow=Math.abs(diff)<.14?'↑':diff>0?'↖':'↗',vertical=delta.y>12?' · 向上':delta.y<-12?' · 向下':'';
  $('guide-target').textContent=route.complete?'一圈星海，欢迎归航':arrow+' '+point.name+' · '+Math.round(delta.length())+' m'+vertical;
  $('guide-progress').textContent=flightPaused?'飞行已暂停 · P 继续':(route.checkpoint+1)+' / 6 · 循云环游';
+ if(letterJourney){
+   $('guide-target').textContent=arrow+' 蓝金星球 · '+Math.max(0,Math.round(delta.length()-space.planet.config.radius))+' m'+vertical;
+   $('guide-progress').textContent=flightPaused?'飞行已暂停 · P 继续':'靠近星球，打开写给你的信';
+ }
  $('flight-reticle').classList.toggle('needs-center',false);
  $('flight-reticle').classList.toggle('steering',document.pointerLockElement===$('world'));
 }

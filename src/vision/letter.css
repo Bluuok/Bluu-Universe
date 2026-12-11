@@ -1,0 +1,28 @@
+.star-letter {
+  width:min(670px,92vw); max-height:90dvh; overflow:auto; padding:clamp(20px,5vw,46px);
+  color:#f5f5ff; border:1px solid #e7f1ff68; border-radius:32px;
+  background:radial-gradient(ellipse at 95% 0%,#c0a3cb4d,transparent 55%),linear-gradient(145deg,#39526cdb,#17273de8 70%);
+  box-shadow:inset 0 1px 2px #fff7,0 30px 90px #07122080;
+  backdrop-filter:blur(22px); font-family:system-ui,sans-serif;
+}
+.star-letter::backdrop {background:#07142357}
+.star-letter h2 {margin:0 30px 14px 0;font-size:clamp(24px,4vw,36px);line-height:1.45}
+.star-letter p {font-size:14px;color:#e0e6f1;line-height:1.6}
+.star-letter button {border-radius:30px;padding:9px 16px;background:#d8ebff21;color:inherit}
+.star-letter .letter-close {position:absolute;right:16px;top:16px;font-size:20px;padding:4px 12px}
+.letter-paper {position:relative;aspect-ratio:4/3;background:linear-gradient(145deg,#172e46,#383447);border-radius:18px;overflow:hidden;box-shadow:inset 0 0 0 1px #cddff244}
+.letter-paper video,.letter-paper svg {position:absolute;inset:0;width:100%;height:100%}
+.letter-paper video {object-fit:contain;transform:scaleX(-1);opacity:.58;pointer-events:none}
+.letter-ink {fill:none;stroke:#fff0c7;stroke-width:4.2;stroke-linecap:round;stroke-linejoin:round}
+.letter-paper circle {fill:#a7e7ff;stroke:#fff;stroke-width:2;filter:drop-shadow(0 0 2px #132a48)}
+.letter-paper circle.writing {fill:#ffce85;stroke:#fff4d4}
+.letter-actions {display:flex;gap:8px;flex-wrap:wrap}
+.letter-actions button:not(:disabled):first-child,.letter-actions button:not(:disabled):last-child {background:#dfeaff;color:#192b46}
+.letter-sealed .letter-paper {box-shadow:0 0 28px #ffd39535}
+.letter-diagnostics {margin-top:12px;color:#d5dfed;font-size:12px}
+.letter-diagnostics summary {cursor:pointer}
+.letter-diagnostics output {display:block;margin-top:4px}
+@media(prefers-reduced-motion:no-preference) {
+  .star-letter[open],.letter-sealed .letter-paper {animation:letter-arrive .5s cubic-bezier(.22,1.25,.38,1) both}
+  @keyframes letter-arrive {from {opacity:0;transform:translateY(12px) scale(.97)} to {opacity:1;transform:none}}
+}
